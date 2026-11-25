@@ -3,17 +3,32 @@ openapi: 3.0.1
 info:
   title: Le Commis API
   version: v1
-  description: API permettant aux sites externes de lire les informations à jour d'un
-    établissement.
+  description: 'API Le Commis. Deux familles de routes : celles qui rendent ce que
+    le site d''un établissement montre (sa fiche, ses horaires, ses menus), et celles
+    qui agissent pour une personne de l''établissement, avec ses droits.'
 servers:
 - url: https://app.lecommis.fr
   description: Production
+tags:
+- name: establishment
+  x-group: Établissement
+- name: hours
+  x-group: Horaires
+- name: menus
+  x-group: Menus
+- name: external-profiles
+  x-group: Comptes connectés
+- name: media
+  x-group: Médias
+- name: posts
+  x-group: Publications
 paths:
   "/api/v1/establishments/{slug}":
     get:
       summary: Renvoie l'identité d'un établissement
       tags:
-      - Établissement
+      - establishment
+      operationId: getEstablishment
       security:
       - api_key: []
       parameters:
@@ -36,6 +51,18 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit de lire cette ressource
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
@@ -48,11 +75,148 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/external_profiles":
+    get:
+      summary: Liste les comptes connectés sur lesquels publier
+      tags:
+      - external-profiles
+      operationId: listExternalProfiles
+      security:
+      - api_key: []
+      description: Le compte sélectionné sur chaque plateforme, avec son état. Une
+        plateforme absente n'a aucun compte sélectionné. Demande une clé personnelle.
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      responses:
+        '200':
+          description: Liste des comptes connectés
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ExternalProfilesIndex"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Établissement introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/external_profiles/{id}/publishing_options":
+    get:
+      summary: Renvoie les options de publication d'un compte TikTok
+      tags:
+      - external-profiles
+      operationId: getPublishingOptions
+      security:
+      - api_key: []
+      description: 'Les options du créateur, que TikTok demande de relire avant chaque
+        publication : elles sont lues chez TikTok à chaque appel. `privacy_level_options`
+        donne les valeurs admises pour `settings.privacy_level`. Seuls les comptes
+        TikTok ont de telles options : un compte d''une autre plateforme rend `404`,
+        ses réglages sont décrits avec la création d''une publication. Demande une
+        clé personnelle.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant du compte connecté
+      responses:
+        '200':
+          description: Options du compte
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PublishingOptions"
+        '422':
+          description: TikTok ne rend pas les options
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '502':
+          description: TikTok injoignable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Erreur de notre côté
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Compte introuvable, ou sans options de publication
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/hours":
     get:
       summary: Renvoie les horaires d'un établissement
       tags:
-      - Horaires
+      - hours
+      operationId: getHours
       security:
       - api_key: []
       parameters:
@@ -75,6 +239,18 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit de lire cette ressource
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
@@ -87,11 +263,100 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/media":
+    post:
+      summary: Envoie une image
+      tags:
+      - media
+      operationId: uploadMedia
+      security:
+      - api_key: []
+      description: 'La seule entrée d''une image : un fichier, ou l''adresse `https`
+        d''une image que le serveur télécharge. Si les deux sont envoyés, le fichier
+        est pris. PNG, JPEG, WEBP ou HEIC, 20 Mo au plus. L''`id` rendu se passe dans
+        `media` à la création ou à la modification d''une publication du même établissement,
+        autant de fois que voulu. Un média envoyé et jamais attaché à une publication
+        peut être supprimé après 72 h. Un refus porte son code : `media_too_large`,
+        `media_unsupported_type`, `media_invalid_url`, `media_fetch_failed` ou `media_blocked_host`,
+        avec `field` qui vaut `file` ou `url`. 100 envois par heure et par clé au
+        plus. Demande une clé personnelle de niveau `draft` ou `write`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      responses:
+        '201':
+          description: Média rangé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Media"
+        '422':
+          description: Envoi refusé, rien n'est rangé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Erreur de notre côté
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '400':
+          description: Corps illisible
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Établissement introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              "$ref": "#/components/schemas/MediaUpload"
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/MediaUpload"
+        required: true
   "/api/v1/establishments/{establishment_slug}/menus":
     get:
       summary: Liste les menus actuellement publiés sur le web
       tags:
-      - Menus
+      - menus
+      operationId: listMenus
       security:
       - api_key: []
       parameters:
@@ -124,6 +389,18 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit de lire cette ressource
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
@@ -140,7 +417,8 @@ paths:
     get:
       summary: Renvoie le menu courant d'un type de menu
       tags:
-      - Menus
+      - menus
+      operationId: getMenu
       security:
       - api_key: []
       parameters:
@@ -179,6 +457,18 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit de lire cette ressource
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
@@ -191,26 +481,1765 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/posts":
+    get:
+      summary: Liste les publications créées depuis Le Commis
+      tags:
+      - posts
+      operationId: listPosts
+      security:
+      - api_key: []
+      description: Les plus récentes d'abord par créneau, les brouillons sans date
+        en dernier. Les publications postées directement sur une plateforme ne sont
+        pas listées. Demande une clé personnelle.
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - draft
+          - scheduled
+          - publishing
+          - published
+          - failed
+        description: Statut des publications
+      - name: platform
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - facebook
+          - instagram
+          - google
+          - tiktok
+        description: Plateforme des publications
+      - name: external_profile_id
+        in: query
+        required: false
+        schema:
+          type: integer
+        description: Identifiant d'un compte connecté
+      - name: composition_uid
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Identifiant commun aux publications créées ensemble
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Date de début incluse, sur le créneau
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+        description: Date de fin incluse, sur le créneau
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+        description: Page de résultats
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 20
+        description: 'Publications par page, 50 au plus : une valeur plus grande est
+          ramenée à 50'
+      responses:
+        '200':
+          description: Liste des publications
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/PostsIndex"
+        '422':
+          description: Paramètre invalide
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Établissement introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    post:
+      summary: Crée une publication par compte
+      tags:
+      - posts
+      operationId: createPost
+      security:
+      - api_key: []
+      description: 'Crée une publication par compte de destination, reliées par `composition_uid`.
+        En `schedule` ou `publish`, tout est vérifié avant d''écrire : un refus ne
+        crée rien. En `publish`, la réponse arrive avant l''envoi et rend des publications
+        `scheduled` : relisez-les pour connaître le statut final. Un champ inconnu
+        est ignoré. Demande une clé personnelle de niveau `draft` pour un brouillon,
+        `write` sinon. Refus (`422`) : `invalid_parameter` avec `field` quand le corps
+        est mal formé, `validation_failed` avec `errors` quand les règles de publication
+        refusent.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      responses:
+        '201':
+          description: Publications créées
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Composition"
+        '422':
+          description: Demande refusée, rien n'est créé
+          content:
+            application/json:
+              examples:
+                invalid_parameter:
+                  value:
+                    code: invalid_parameter
+                    message: 'mode must be one of: draft, schedule, publish'
+                    field: mode
+                validation_failed:
+                  value:
+                    code: validation_failed
+                    message: Validation failed
+                    errors:
+                    - field: scheduled_at
+                      code: blank
+                      message: Scheduled at is required
+                    - field: content
+                      code: too_long_for_platform
+                      message: Content exceeds the limit of 2200 characters for Instagram
+                      external_profile_id: 13
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '400':
+          description: Corps illisible
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostCreate"
+            examples:
+              schedule:
+                summary: Programmer sur deux comptes, avec un texte à part pour Instagram
+                value:
+                  mode: schedule
+                  content: Le plat du jour est arrivé !
+                  scheduled_at: '2026-11-17T11:00:00+01:00'
+                  external_profile_ids:
+                  - 12
+                  - 13
+                  media:
+                  - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+                  channels:
+                  - external_profile_id: 13
+                    content: Le plat du jour, version Instagram
+                    settings:
+                      alt_text: Assiette de saison
+              draft:
+                summary: Enregistrer un brouillon, sans date ni média
+                value:
+                  mode: draft
+                  content: Idée pour la semaine prochaine
+                  external_profile_ids:
+                  - 12
+        required: true
+  "/api/v1/establishments/{establishment_slug}/posts/{id}":
+    get:
+      summary: Renvoie une publication
+      tags:
+      - posts
+      operationId: getPost
+      security:
+      - api_key: []
+      description: À relire après une création ou une publication pour connaître le
+        statut final. Demande une clé personnelle.
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication trouvée
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    patch:
+      summary: Modifie une publication qui n'est pas partie
+      tags:
+      - posts
+      operationId: updatePost
+      security:
+      - api_key: []
+      description: 'Seuls les champs donnés changent. Une publication programmée dont
+        le créneau change est reprogrammée. Une publication en ligne ne se modifie
+        plus. Demande une clé personnelle de niveau `write`. Refus (`422`) : `invalid_parameter`,
+        `already_published`, `post_in_progress`, `not_publishable`, et `published_remotely`
+        quand le créneau d''une publication peut-être déjà transmise change.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication modifiée
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '422':
+          description: Modification refusée
+          content:
+            application/json:
+              examples:
+                invalid_parameter:
+                  value:
+                    code: invalid_parameter
+                    message: scheduled_at must be an ISO 8601 date with its time zone
+                      (2026-11-17T11:00:00+01:00)
+                    field: scheduled_at
+                already_published:
+                  value:
+                    code: already_published
+                    message: The post is already online.
+                post_in_progress:
+                  value:
+                    code: post_in_progress
+                    message: The post is being sent; try again once it is done.
+                not_publishable:
+                  value:
+                    code: not_publishable
+                    message: 'The post is not ready to be published: The post needs
+                      a text or a media'
+                published_remotely:
+                  value:
+                    code: published_remotely
+                    message: This post may already have been sent to the platform,
+                      and sending it again could create a duplicate; check on the
+                      platform, then delete the post and create it again if needed.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '400':
+          description: Corps illisible
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostUpdate"
+        required: true
+    delete:
+      summary: Supprime une publication qui n'est jamais partie
+      tags:
+      - posts
+      operationId: deletePost
+      security:
+      - api_key: []
+      description: 'Supprime dans Le Commis, jamais sur la plateforme : une publication
+        en ligne, ou qui l''est peut-être, est refusée. Retirez-la d''abord par `DELETE
+        /posts/{id}/publication`. Demande une clé personnelle de niveau `write`. Refus
+        (`422`) : `post_in_progress`, `not_local`, `remote_copy_unaccounted`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '204':
+          description: Publication supprimée
+        '422':
+          description: Publication en ligne ou en cours d'envoi
+          content:
+            application/json:
+              examples:
+                post_in_progress:
+                  value:
+                    code: post_in_progress
+                    message: The post is being sent; try again once it is done.
+                not_local:
+                  value:
+                    code: not_local
+                    message: A copy of the post is on the platform; remove it first
+                      with DELETE /posts/:id/publication.
+                remote_copy_unaccounted:
+                  value:
+                    code: remote_copy_unaccounted
+                    message: A copy of this post may be on the platform, with no identifier
+                      to remove it from here; check on the platform, then delete the
+                      post from its page in Le Commis.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/posts/{id}/schedule":
+    post:
+      summary: Programme une publication
+      tags:
+      - posts
+      operationId: schedulePost
+      security:
+      - api_key: []
+      description: 'Programme un brouillon ou une publication en échec, ou déplace
+        une publication déjà programmée. Sans `scheduled_at`, la publication est programmée
+        au créneau qu''elle porte déjà : `422` si elle n''en a pas, ou s''il est passé.
+        Demande une clé personnelle de niveau `write`. Refus (`422`) : `invalid_parameter`,
+        `not_schedulable`, `not_publishable`, `published_remotely`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication programmée
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '422':
+          description: Programmation refusée
+          content:
+            application/json:
+              examples:
+                invalid_parameter:
+                  value:
+                    code: invalid_parameter
+                    message: scheduled_at must be in the future
+                    field: scheduled_at
+                not_schedulable:
+                  value:
+                    code: not_schedulable
+                    message: The post is already online or being sent.
+                not_publishable:
+                  value:
+                    code: not_publishable
+                    message: 'The post is not ready to be published: The post needs
+                      a text or a media'
+                published_remotely:
+                  value:
+                    code: published_remotely
+                    message: This post may already have been sent to the platform,
+                      and sending it again could create a duplicate; check on the
+                      platform, then delete the post and create it again if needed.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '400':
+          description: Corps illisible
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/PostSchedule"
+    delete:
+      summary: Déprogramme une publication
+      tags:
+      - posts
+      operationId: unschedulePost
+      security:
+      - api_key: []
+      description: 'La publication redevient un brouillon et garde son créneau. Sans
+        effet sur un brouillon ou une publication en échec. Refusée une fois la publication
+        en ligne ou en cours d''envoi. Demande une clé personnelle de niveau `write`.
+        Refus (`422`) : `already_published`, `post_in_progress`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication déprogrammée
+          content:
+            application/json:
+              examples:
+                draft:
+                  value:
+                    id: 41
+                    composition_uid: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+                    status: draft
+                    platform: facebook
+                    post_type: post
+                    media_type: image
+                    content: Le plat du jour est arrivé !
+                    scheduled_at: '2026-11-17T11:00:00+01:00'
+                    published_at:
+                    external_uid:
+                    permalink_url:
+                    external_profile:
+                      id: 12
+                      platform: facebook
+                      name: Au Bistrot
+                    media:
+                    - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+                      url: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+                      content_type: image/jpeg
+                    settings: {}
+                    blockers: []
+                    error_message:
+                    created_at: '2026-11-14T09:30:00+01:00'
+                    updated_at: '2026-11-14T09:30:00+01:00'
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '422':
+          description: Publication déjà partie
+          content:
+            application/json:
+              examples:
+                already_published:
+                  value:
+                    code: already_published
+                    message: The post is already online.
+                post_in_progress:
+                  value:
+                    code: post_in_progress
+                    message: The post is being sent; try again once it is done.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+  "/api/v1/establishments/{establishment_slug}/posts/{id}/publication":
+    post:
+      summary: Publie une publication maintenant
+      tags:
+      - posts
+      operationId: publishPost
+      security:
+      - api_key: []
+      description: 'Fait partir un brouillon, une publication programmée, ou relance
+        une publication en échec. L''envoi se fait pendant la requête : la réponse
+        dit `published`, ou `publishing` quand la plateforme finit de son côté (relisez
+        alors la publication). Demande une clé personnelle de niveau `write`. Refus
+        avant tout envoi (`422`), la publication reste ce qu''elle était : `not_publishable`,
+        `invalid_profile`, `already_published`, `publish_in_progress`, `published_remotely`.
+        Envoi tenté et refusé (`422`), la publication passe en `failed` : `platform_error`,
+        `invalid_profile`, `privacy_level_option_mismatch` sur TikTok. Plateforme
+        injoignable : `502` `platform_unavailable`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication partie, ou en cours chez la plateforme
+          content:
+            application/json:
+              examples:
+                published:
+                  value:
+                    id: 41
+                    composition_uid: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+                    status: published
+                    platform: facebook
+                    post_type: post
+                    media_type: image
+                    content: Le plat du jour est arrivé !
+                    scheduled_at: '2026-11-17T11:00:00+01:00'
+                    published_at: '2026-11-17T11:00:04+01:00'
+                    external_uid: '112233445566_1234567890'
+                    permalink_url: https://www.facebook.com/aubistrot/posts/1234567890
+                    external_profile:
+                      id: 12
+                      platform: facebook
+                      name: Au Bistrot
+                    media:
+                    - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+                      url: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+                      content_type: image/jpeg
+                    settings: {}
+                    blockers: []
+                    error_message:
+                    created_at: '2026-11-14T09:30:00+01:00'
+                    updated_at: '2026-11-14T09:30:00+01:00'
+                publishing:
+                  value:
+                    id: 41
+                    composition_uid: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+                    status: publishing
+                    platform: instagram
+                    post_type: post
+                    media_type: image
+                    content: Le plat du jour est arrivé !
+                    scheduled_at: '2026-11-17T11:00:00+01:00'
+                    published_at:
+                    external_uid:
+                    permalink_url:
+                    external_profile:
+                      id: 13
+                      platform: instagram
+                      name: aubistrot
+                    media:
+                    - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+                      url: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+                      content_type: image/jpeg
+                    settings: {}
+                    blockers: []
+                    error_message:
+                    created_at: '2026-11-14T09:30:00+01:00'
+                    updated_at: '2026-11-14T09:30:00+01:00'
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '422':
+          description: Publication refusée
+          content:
+            application/json:
+              examples:
+                not_publishable:
+                  value:
+                    code: not_publishable
+                    message: 'The post is not ready to be published: The post needs
+                      a text or a media'
+                invalid_profile:
+                  value:
+                    code: invalid_profile
+                    message: The account is no longer available (inactive or disconnected);
+                      reconnect it, then try again.
+                already_published:
+                  value:
+                    code: already_published
+                    message: The post is already online.
+                publish_in_progress:
+                  value:
+                    code: publish_in_progress
+                    message: The post is already being sent.
+                published_remotely:
+                  value:
+                    code: published_remotely
+                    message: This post may already have been sent to the platform,
+                      and sending it again could create a duplicate; check on the
+                      platform, then delete the post and create it again if needed.
+                platform_error:
+                  value:
+                    code: platform_error
+                    message: The platform refused the request. After a publication
+                      attempt, the reason is in the error_message of the post.
+                privacy_level_option_mismatch:
+                  value:
+                    code: privacy_level_option_mismatch
+                    message: TikTok no longer offers the chosen privacy level for
+                      this account; choose another one.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '502':
+          description: Plateforme injoignable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Erreur de notre côté
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+    delete:
+      summary: Retire une publication de sa plateforme
+      tags:
+      - posts
+      operationId: unpublishPost
+      security:
+      - api_key: []
+      description: 'Retire la publication de Facebook ou de Google : elle redevient
+        un brouillon, texte et médias gardés. Instagram et TikTok ne permettent ce
+        retrait à aucune application : la publication est refusée tant qu''elle est
+        en ligne ; une fois retirée depuis la plateforme, un nouvel appel la remet
+        en brouillon. Demande une clé personnelle de niveau `write`. Refus (`422`)
+        : `nothing_to_unpublish`, `post_in_progress`, `remote_copy_unaccounted`, `remote_still_online`,
+        `invalid_profile`, `platform_error`. Plateforme injoignable : `502` `platform_unavailable`.'
+      parameters:
+      - name: establishment_slug
+        in: path
+        required: true
+        schema:
+          type: string
+        description: Slug de l'établissement
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Identifiant de la publication
+      responses:
+        '200':
+          description: Publication retirée
+          content:
+            application/json:
+              examples:
+                draft:
+                  value:
+                    id: 41
+                    composition_uid: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+                    status: draft
+                    platform: facebook
+                    post_type: post
+                    media_type: image
+                    content: Le plat du jour est arrivé !
+                    scheduled_at: '2026-11-17T11:00:00+01:00'
+                    published_at:
+                    external_uid:
+                    permalink_url:
+                    external_profile:
+                      id: 12
+                      platform: facebook
+                      name: Au Bistrot
+                    media:
+                    - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+                      url: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+                      content_type: image/jpeg
+                    settings: {}
+                    blockers: []
+                    error_message:
+                    created_at: '2026-11-14T09:30:00+01:00'
+                    updated_at: '2026-11-14T09:30:00+01:00'
+              schema:
+                "$ref": "#/components/schemas/Post"
+        '422':
+          description: Rien à retirer, ou retrait impossible
+          content:
+            application/json:
+              examples:
+                nothing_to_unpublish:
+                  value:
+                    code: nothing_to_unpublish
+                    message: The post is not online, there is nothing to remove.
+                post_in_progress:
+                  value:
+                    code: post_in_progress
+                    message: The post is being sent; try again once it is done.
+                remote_copy_unaccounted:
+                  value:
+                    code: remote_copy_unaccounted
+                    message: A copy of this post may be on the platform, with no identifier
+                      to remove it from here; check on the platform, then delete the
+                      post from its page in Le Commis.
+                remote_still_online:
+                  value:
+                    code: remote_still_online
+                    message: The platform does not let an application remove a post;
+                      remove it on the platform, then call this route again.
+                invalid_profile:
+                  value:
+                    code: invalid_profile
+                    message: The account is no longer available (inactive or disconnected);
+                      reconnect it, then try again.
+                platform_error:
+                  value:
+                    code: platform_error
+                    message: The platform refused the request. After a publication
+                      attempt, the reason is in the error_message of the post.
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '502':
+          description: Plateforme injoignable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '500':
+          description: Erreur de notre côté
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '401':
+          description: Clé API absente, invalide, ou clé du site
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '402':
+          description: Abonnement de l'établissement terminé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '403':
+          description: Clé personnelle sans le droit ou le niveau voulu
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '429':
+          description: Quota de requêtes dépassé
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Publication introuvable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/ApiError"
 components:
   securitySchemes:
     api_key:
-      type: apiKey
-      name: X-Api-Key
-      in: header
-      description: Clé API de l'établissement. Elle doit rester côté serveur.
+      type: http
+      scheme: bearer
+      description: 'Clé API, dans l''en-tête `Authorization: Bearer <clé>`. La clé
+        du site lit ce que le site montre. Les routes qui agissent pour une personne
+        demandent une clé personnelle : elle porte les droits de cette personne, et
+        son niveau (`read`, `draft`, `write`) borne ce qu''elle peut faire. Chaque
+        route dit la clé qu''elle demande. Une clé doit rester côté serveur.'
   schemas:
+    InstagramSettings:
+      type: object
+      title: Instagram
+      description: Réglages d'une publication Instagram. Tous facultatifs. Une story
+        n'en envoie aucun à Instagram, sauf `is_ai_generated`.
+      properties:
+        share_to_feed:
+          type: boolean
+          example: true
+          description: 'Reel seulement : le reel apparaît aussi dans le feed. `true`
+            quand la clé manque.'
+        collaborators:
+          type: array
+          items:
+            type: string
+          maxItems: 3
+          example:
+          - chef_martin
+          description: Comptes Instagram invités comme collaborateurs, par leur nom
+            d'utilisateur, 3 au plus. Ignoré sur une story.
+        location_id:
+          type: string
+          example: '106078429431815'
+          description: Identifiant de la page Facebook du lieu à épingler sur la publication.
+            Ignoré sur une story.
+        alt_text:
+          type: string
+          example: Assiette de saison
+          description: 'Texte alternatif de l''image, pour l''accessibilité. Image
+            seule uniquement : ignoré sur un carrousel, un reel et une story.'
+        cover_url:
+          type: string
+          format: uri
+          example: https://exemple.fr/photos/couverture.jpg
+          description: 'Reel seulement : adresse `https` de l''image de couverture,
+            au format 9:16.'
+        thumb_offset:
+          type: string
+          pattern: "^\\d+$"
+          example: '1500'
+          description: 'Reel seulement : position de la miniature dans la vidéo, en
+            millisecondes. Des chiffres seulement.'
+        is_ai_generated:
+          type: boolean
+          example: false
+          description: 'Le visuel est généré par IA : déclaré comme tel à Instagram.'
+    GoogleSettings:
+      type: object
+      title: Google
+      description: 'Réglages d''une publication Google Business Profile. `topic_type`
+        choisit la nature du post : `event` et `offer` exigent `event_title`, `event_start_date`
+        et `event_end_date`.'
+      properties:
+        topic_type:
+          type: string
+          enum:
+          - standard
+          - event
+          - offer
+          example: event
+          description: 'Nature du post : `standard` (une nouveauté), `event` (un événement)
+            ou `offer` (une offre). `standard` quand la clé manque.'
+        event_title:
+          type: string
+          example: Soirée beaujolais nouveau
+          description: Titre de l'événement ou de l'offre. Obligatoire avec `event`
+            et `offer`.
+        event_start_date:
+          type: string
+          format: date
+          example: '2026-11-19'
+          description: Début de l'événement ou de l'offre. Obligatoire avec `event`
+            et `offer`.
+        event_end_date:
+          type: string
+          format: date
+          example: '2026-11-21'
+          description: Fin de l'événement ou de l'offre, le jour du début ou après.
+            Obligatoire avec `event` et `offer`.
+        offer_coupon_code:
+          type: string
+          example: BEAUJO26
+          description: 'Avec `offer` : code promo, facultatif.'
+        offer_redeem_url:
+          type: string
+          format: uri
+          example: https://exemple.fr/offre
+          description: 'Avec `offer` : adresse où profiter de l''offre, facultative.'
+        offer_terms:
+          type: string
+          example: Valable le soir, sur réservation.
+          description: 'Avec `offer` : conditions de l''offre, facultatives.'
+        cta_type:
+          type: string
+          enum:
+          - book
+          - order
+          - shop
+          - learn_more
+          - sign_up
+          - call
+          example: book
+          description: 'Bouton sous le post : `book` (réserver), `order` (commander),
+            `shop` (acheter), `learn_more` (en savoir plus), `sign_up` (s''inscrire),
+            `call` (appeler). Aucun bouton quand la clé manque. Refusé avec `offer`
+            : Google y pose le sien.'
+        cta_url:
+          type: string
+          format: uri
+          example: https://exemple.fr/reserver
+          description: Adresse ouverte par le bouton. Obligatoire dès que `cta_type`
+            est donné, sauf pour `call`, qui appelle le numéro de la fiche.
+    TiktokSettings:
+      type: object
+      title: TikTok
+      description: 'Réglages d''une publication TikTok. `privacy_level` est obligatoire
+        pour programmer ou publier. Lisez d''abord les options du compte (`GET /external_profiles/{id}/publishing_options`)
+        : TikTok impose de les proposer telles quelles.'
+      properties:
+        privacy_level:
+          type: string
+          enum:
+          - PUBLIC_TO_EVERYONE
+          - MUTUAL_FOLLOW_FRIENDS
+          - FOLLOWER_OF_CREATOR
+          - SELF_ONLY
+          example: PUBLIC_TO_EVERYONE
+          description: 'Visibilité, obligatoire, sans valeur par défaut. Une des valeurs
+            que les options du compte rendent : une autre est refusée à la publication
+            (`privacy_level_option_mismatch`).'
+        disable_comment:
+          type: boolean
+          example: false
+          description: 'Fermer les commentaires. `true` quand la clé manque : TikTok
+            demande un accord explicite pour les ouvrir, envoyez `false`.'
+        disable_duet:
+          type: boolean
+          example: false
+          description: 'Vidéo seulement : interdire les duos. `true` quand la clé
+            manque.'
+        disable_stitch:
+          type: boolean
+          example: false
+          description: 'Vidéo seulement : interdire les collages (stitch). `true`
+            quand la clé manque.'
+        brand_organic_toggle:
+          type: boolean
+          example: false
+          description: 'Divulgation commerciale : la publication promeut l''établissement
+            lui-même. `false` quand la clé manque.'
+        brand_content_toggle:
+          type: boolean
+          example: false
+          description: 'Divulgation commerciale : la publication promeut un tiers
+            rémunéré. Refusé avec `privacy_level: SELF_ONLY`. `false` quand la clé
+            manque.'
+        auto_add_music:
+          type: boolean
+          example: true
+          description: 'Photos seulement : TikTok ajoute une musique.'
+        is_ai_generated:
+          type: boolean
+          example: false
+          description: 'Vidéo seulement : le visuel est généré par IA, déclaré comme
+            tel à TikTok. Ignoré sur des photos.'
     ApiError:
       type: object
       additionalProperties: false
       required:
-      - error
+      - code
+      - message
       properties:
-        error:
+        code:
           type: string
-        details:
+          example: not_found
+          description: 'Code stable de l''erreur : c''est lui que votre code doit
+            lire.'
+        message:
+          type: string
+          example: Not found
+          description: Phrase lisible, susceptible de changer.
+        field:
+          type: string
+          example: status
+          description: Paramètre en cause, présent seulement quand l'erreur porte
+            sur un paramètre.
+        errors:
+          type: array
+          description: 'Présent seulement quand `code` vaut `validation_failed` :
+            une entrée par refus.'
+          items:
+            "$ref": "#/components/schemas/ValidationError"
+    ValidationError:
+      type: object
+      additionalProperties: false
+      required:
+      - field
+      - code
+      - message
+      description: Un refus de validation, sous la même forme sur toutes les routes.
+      properties:
+        field:
+          type: string
+          nullable: true
+          example: scheduled_at
+          description: Champ en cause, null quand le refus porte sur l'objet entier.
+        code:
+          type: string
+          example: blank
+          description: Code stable du refus.
+        message:
+          type: string
+          example: Scheduled at is required
+        external_profile_id:
+          type: integer
+          example: 12
+          description: Présent seulement à la création de publications, quand le refus
+            vise la publication d'un compte.
+    PostCreateChannel:
+      type: object
+      required:
+      - external_profile_id
+      description: 'Ce qui diffère pour un compte. Un champ absent garde la valeur
+        commune ; un champ présent la remplace, même vide. Deux exceptions : pour
+        `scheduled_at` et `media`, `null` garde la valeur commune.'
+      properties:
+        external_profile_id:
+          type: integer
+          example: 13
+          description: Un des comptes de `external_profile_ids`.
+        content:
+          type: string
+          nullable: true
+          example: Le plat du jour, version Instagram
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-17T18:00:00+01:00'
+        media:
+          type: array
+          nullable: true
+          items:
+            "$ref": "#/components/schemas/MediaReference"
+          description: Les médias de ce compte, à la place des médias communs. Absent
+            ou `null`, le compte prend les médias communs.
+        post_type:
+          type: string
+          enum:
+          - post
+          - story
+          - reel
+          example: post
+        settings:
+          anyOf:
+          - "$ref": "#/components/schemas/InstagramSettings"
+          - "$ref": "#/components/schemas/GoogleSettings"
+          - "$ref": "#/components/schemas/TiktokSettings"
+          example:
+            alt_text: Assiette de saison
+          description: 'Réglages propres à la plateforme du compte, sous ses clés
+            et ses valeurs : le schéma est celui de la plateforme du compte. Facebook
+            n''a aucun réglage. Une clé que la plateforme n''a pas est ignorée.'
+    PostCreate:
+      type: object
+      required:
+      - mode
+      - external_profile_ids
+      properties:
+        mode:
+          type: string
+          enum:
+          - draft
+          - schedule
+          - publish
+          example: schedule
+          description: "`draft` : enregistre un brouillon, qui peut rester incomplet.
+            `schedule` : programme à `scheduled_at`. `publish` : fait partir maintenant."
+        content:
+          type: string
+          nullable: true
+          example: Le plat du jour est arrivé !
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-17T11:00:00+01:00'
+          description: Date ISO 8601 avec son fuseau, à venir. Obligatoire avec `schedule`,
+            facultative avec `draft`, refusée avec `publish`.
+        external_profile_ids:
+          type: array
+          minItems: 1
+          items:
+            type: integer
+          example:
+          - 12
+          - 13
+          description: 'Comptes de destination : une publication est créée par compte.'
+        media:
+          type: array
+          nullable: true
+          items:
+            "$ref": "#/components/schemas/MediaReference"
+          description: 'Les médias de la publication. L''ordre d''un carrousel n''est
+            pas encore garanti : il suit l''ordre d''envoi des fichiers.'
+        is_ai_generated:
+          type: boolean
+          example: false
+          description: 'Le visuel est généré par IA : reporté sur les plateformes
+            qui portent ce réglage.'
+        channels:
+          type: array
+          items:
+            "$ref": "#/components/schemas/PostCreateChannel"
+    Composition:
+      type: object
+      additionalProperties: false
+      required:
+      - composition_uid
+      - posts
+      properties:
+        composition_uid:
+          type: string
+          example: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+          description: Identifiant commun aux publications créées ensemble.
+        posts:
+          type: array
+          description: Une publication par compte, chacune avec son statut réel.
+          items:
+            "$ref": "#/components/schemas/Post"
+    Media:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - url
+      - content_type
+      description: Un média, tel que l'envoi le rend et tel qu'une publication le
+        porte.
+      properties:
+        id:
+          type: string
+          example: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+          description: 'Identifiant à passer dans `media` pour une publication du
+            même établissement. Opaque : gardez-le tel quel.'
+        url:
+          type: string
+          example: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+          description: Adresse publique du fichier.
+        content_type:
+          type: string
+          example: image/jpeg
+    MediaReference:
+      type: object
+      required:
+      - id
+      description: 'Un média désigné par son `id`. L''objet lu sur une publication
+        ou rendu par l''envoi se renvoie tel quel : ses autres champs sont ignorés.'
+      properties:
+        id:
+          type: string
+          example: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+    MediaUpload:
+      type: object
+      description: 'Un des deux champs : `file`, ou `url`.'
+      properties:
+        file:
+          type: string
+          format: binary
+          description: 'L''image elle-même. En `multipart/form-data` seulement : un
+            corps JSON ne porte que `url`.'
+        url:
+          type: string
+          example: https://exemple.fr/photos/plat-du-jour.jpg
+          description: Adresse `https` publique d'une image, que le serveur télécharge.
+            Elle n'est pas conservée.
+    PublishingOptions:
+      type: object
+      additionalProperties: false
+      required:
+      - creator_nickname
+      - creator_username
+      - creator_avatar_url
+      - privacy_level_options
+      - comment_disabled
+      - duet_disabled
+      - stitch_disabled
+      - max_video_post_duration_sec
+      description: 'Les options du créateur TikTok, relues chez TikTok à chaque appel
+        : elles bornent les réglages qu''une publication peut porter sur ce compte.'
+      properties:
+        creator_nickname:
+          type: string
+          nullable: true
+          example: Au Bistrot
+        creator_username:
+          type: string
+          nullable: true
+          example: aubistrot
+        creator_avatar_url:
+          type: string
+          nullable: true
+          example: https://p16-sign.tiktokcdn.com/avatar.jpeg
+        privacy_level_options:
           type: array
           items:
             type: string
+          example:
+          - PUBLIC_TO_EVERYONE
+          - MUTUAL_FOLLOW_FRIENDS
+          - SELF_ONLY
+          description: Les valeurs que `settings.privacy_level` peut prendre sur ce
+            compte. Une autre valeur rend `privacy_level_option_mismatch` à la publication.
+        comment_disabled:
+          type: boolean
+          example: false
+          description: 'Le compte a fermé les commentaires : `settings.disable_comment`
+            ne peut pas les rouvrir.'
+        duet_disabled:
+          type: boolean
+          example: false
+        stitch_disabled:
+          type: boolean
+          example: false
+        max_video_post_duration_sec:
+          type: integer
+          nullable: true
+          example: 600
+          description: Durée maximale d'une vidéo sur ce compte, en secondes.
+    PostExternalProfile:
+      type: object
+      additionalProperties: false
+      nullable: true
+      required:
+      - id
+      - platform
+      - name
+      properties:
+        id:
+          type: integer
+          example: 12
+        platform:
+          type: string
+          enum:
+          - facebook
+          - instagram
+          - google
+          - tiktok
+          example: facebook
+        name:
+          type: string
+          nullable: true
+          example: Au Bistrot
+    Post:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - composition_uid
+      - status
+      - platform
+      - post_type
+      - media_type
+      - content
+      - scheduled_at
+      - published_at
+      - external_uid
+      - permalink_url
+      - external_profile
+      - media
+      - settings
+      - blockers
+      - error_message
+      - created_at
+      - updated_at
+      example:
+        id: 41
+        composition_uid: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+        status: scheduled
+        platform: facebook
+        post_type: post
+        media_type: image
+        content: Le plat du jour est arrivé !
+        scheduled_at: '2026-11-17T11:00:00+01:00'
+        published_at:
+        external_uid:
+        permalink_url:
+        external_profile:
+          id: 12
+          platform: facebook
+          name: Au Bistrot
+        media:
+        - id: eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e
+          url: https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663
+          content_type: image/jpeg
+        settings: {}
+        blockers: []
+        error_message:
+        created_at: '2026-11-14T09:30:00+01:00'
+        updated_at: '2026-11-14T09:30:00+01:00'
+      properties:
+        id:
+          type: integer
+          example: 41
+        composition_uid:
+          type: string
+          nullable: true
+          example: 3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10
+          description: Identifiant commun aux publications créées ensemble, une par
+            compte.
+        status:
+          type: string
+          enum:
+          - draft
+          - scheduled
+          - publishing
+          - published
+          - failed
+          example: scheduled
+        platform:
+          type: string
+          enum:
+          - facebook
+          - instagram
+          - google
+          - tiktok
+          example: facebook
+        post_type:
+          type: string
+          enum:
+          - post
+          - story
+          - reel
+          example: post
+        media_type:
+          type: string
+          enum:
+          - text
+          - image
+          - video
+          - carousel
+          example: image
+        content:
+          type: string
+          nullable: true
+          example: Le plat du jour est arrivé !
+        scheduled_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-17T11:00:00+01:00'
+          description: Créneau prévu. Conservé après la publication ; pour un échec,
+            la dernière tentative.
+        published_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-11-17T11:00:04+01:00'
+        external_uid:
+          type: string
+          nullable: true
+          example: '17841400000000000'
+          description: Identifiant de la publication chez la plateforme. `null` tant
+            qu'elle n'est pas en ligne, et quand la plateforme n'en donne pas.
+        permalink_url:
+          type: string
+          nullable: true
+          example: https://www.facebook.com/aubistrot/posts/1234567890
+          description: Adresse de la publication en ligne. `null` tant que la plateforme
+            ne l'a pas donnée.
+        external_profile:
+          "$ref": "#/components/schemas/PostExternalProfile"
+        media:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Media"
+        settings:
+          anyOf:
+          - "$ref": "#/components/schemas/InstagramSettings"
+          - "$ref": "#/components/schemas/GoogleSettings"
+          - "$ref": "#/components/schemas/TiktokSettings"
+          example:
+            privacy_level: SELF_ONLY
+          description: 'Réglages propres à la plateforme, sous ses clés et ses valeurs
+            : le schéma est celui de `platform`. Vide (`{}`) sans réglage, et toujours
+            pour Facebook ; une clé absente vaut la valeur par défaut.'
+        blockers:
+          type: array
+          description: Ce que les contrôles de préparation refusent encore à la publication.
+            Vide ne promet pas que la publication réussira ; toujours vide une fois
+            la publication partie.
+          items:
+            "$ref": "#/components/schemas/ValidationError"
+        error_message:
+          type: string
+          nullable: true
+          example: Le compte Facebook n'est plus disponible — reconnectez-le puis
+            relancez la publication
+          description: 'Phrase du dernier échec, en français, destinée à une personne
+            : elle peut changer et rester vide. `null` sinon.'
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-11-14T09:30:00+01:00'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-11-14T09:30:00+01:00'
+    PostUpdate:
+      type: object
+      description: Seuls les champs donnés changent, sur cette publication seulement.
+        Au moins un de `content`, `scheduled_at`, `media`, `settings`.
+      properties:
+        content:
+          type: string
+          nullable: true
+          example: Le plat du jour, version corrigée
+        media:
+          type: array
+          nullable: true
+          items:
+            "$ref": "#/components/schemas/MediaReference"
+          description: 'La liste donnée remplace les médias de la publication. Une
+            liste vide les retire. Absent ou `null`, ils restent, comme si la liste
+            renvoyée est celle déjà lue. L''ordre d''un carrousel n''est pas encore
+            garanti : il suit l''ordre d''envoi des fichiers.'
+        scheduled_at:
+          type: string
+          format: date-time
+          example: '2026-11-18T12:00:00+01:00'
+          description: 'Nouveau créneau, date ISO 8601 avec son fuseau, à venir. Une
+            publication programmée est reprogrammée. `null` est refusé : pour déprogrammer,
+            appelez `DELETE /posts/{id}/schedule`.'
+        settings:
+          anyOf:
+          - "$ref": "#/components/schemas/InstagramSettings"
+          - "$ref": "#/components/schemas/GoogleSettings"
+          - "$ref": "#/components/schemas/TiktokSettings"
+          example:
+            alt_text: Assiette de saison
+          description: 'Réglages à changer, sous les clés de la plateforme de la publication
+            : une clé donnée remplace la sienne, les autres restent, une valeur vide
+            ou `null` efface. Une clé que la plateforme n''a pas est ignorée.'
+    PostSchedule:
+      type: object
+      properties:
+        scheduled_at:
+          type: string
+          format: date-time
+          example: '2026-11-18T12:00:00+01:00'
+          description: Créneau à venir, date ISO 8601 avec son fuseau. Absent, le
+            créneau que la publication porte déjà.
+    PostsIndex:
+      type: object
+      additionalProperties: false
+      required:
+      - total
+      - page
+      - pages
+      - posts
+      properties:
+        total:
+          type: integer
+          example: 42
+          description: Nombre de publications qui répondent aux filtres.
+        page:
+          type: integer
+          example: 1
+        pages:
+          type: integer
+          example: 3
+        posts:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Post"
+    ExternalProfile:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - platform
+      - asset_type
+      - name
+      - username
+      - url
+      - picture_url
+      - state
+      properties:
+        id:
+          type: integer
+          example: 12
+          description: Identifiant à passer à la création d'une publication.
+        platform:
+          type: string
+          enum:
+          - facebook
+          - instagram
+          - google
+          - tiktok
+          example: facebook
+        asset_type:
+          type: string
+          enum:
+          - facebook_page
+          - instagram_business_account
+          - google_location
+          - tiktok_account
+          example: facebook_page
+        name:
+          type: string
+          nullable: true
+          example: Au Bistrot
+        username:
+          type: string
+          nullable: true
+          example: aubistrot
+          description: Nom d'utilisateur sur la plateforme, quand elle en a un.
+        url:
+          type: string
+          nullable: true
+          example: https://www.facebook.com/aubistrot
+        picture_url:
+          type: string
+          nullable: true
+          example: https://scontent.xx.fbcdn.net/v/t39.30808-1/avatar.jpg
+          description: 'Avatar du compte, à l''adresse que la plateforme a donnée
+            : elle peut expirer.'
+        state:
+          type: string
+          enum:
+          - ok
+          - needs_reauth
+          - disconnected
+          - inactive
+          example: ok
+          description: "`ok` : une publication peut partir. `needs_reauth` : la connexion
+            doit être renouvelée dans Le Commis, rien ne peut partir vers ce compte."
+    ExternalProfilesIndex:
+      type: object
+      additionalProperties: false
+      required:
+      - external_profiles
+      properties:
+        external_profiles:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ExternalProfile"
     Contact:
       type: object
       additionalProperties: false

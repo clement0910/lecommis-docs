@@ -83,10 +83,36 @@
       },
       {
         "tab": "API Reference",
-        "openapi": "/api-reference/openapi.yaml"
+        "openapi": {
+          "source": "/api-reference/openapi.yaml",
+          "directory": "api-reference",
+          "slug": "operationId"
+        }
       }
     ]
   },
+  "redirects": [
+    {
+      "source": "/api-reference/établissement/renvoie-lidentité-dun-établissement",
+      "destination": "/api-reference/establishment/get-establishment"
+    },
+    {
+      "source": "/api-reference/horaires/renvoie-les-horaires-dun-établissement",
+      "destination": "/api-reference/hours/get-hours"
+    },
+    {
+      "source": "/api-reference/establishment/get-hours",
+      "destination": "/api-reference/hours/get-hours"
+    },
+    {
+      "source": "/api-reference/menus/liste-les-menus-actuellement-publiés-sur-le-web",
+      "destination": "/api-reference/menus/list-menus"
+    },
+    {
+      "source": "/api-reference/menus/renvoie-le-menu-courant-dun-type-de-menu",
+      "destination": "/api-reference/menus/get-menu"
+    }
+  ],
   "navbar": {
     "links": [
       {
