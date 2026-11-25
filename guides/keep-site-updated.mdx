@@ -1,0 +1,223 @@
+---
+title: "Tenir un site à jour"
+icon: "globe"
+description: "Afficher la fiche, les horaires et les menus d'un restaurant, les garder en cache, et les relire quand Le Commis signale un changement."
+---
+
+Le site du restaurant affiche ce que l'API Le Commis rend : la fiche, les horaires, les menus. Ce guide le tient à jour sans interroger l'API en boucle. Votre serveur garde les réponses en cache. Quand le gérant change quelque chose dans Le Commis, un webhook prévient votre serveur, qui relit ce qui a changé et met le site à jour.
+
+Il vous faut :
+
+- une **clé du site** (`lc_…`), rangée dans les secrets de votre serveur. Le gérant la crée : voir [Clés et niveaux](/api/authentication) ;
+- le **webhook** de l'établissement, activé par le gérant sur **Établissement > Clés API et intégration MCP**, section **Webhook sortant**. Le gérant y saisit l'adresse de réception de votre serveur et vous transmet le secret de signature (`lc_whsec_…`) : voir [Fonctionnement des webhooks](/api/webhooks/overview).
+
+## Savoir si le contenu a changé
+
+Chaque réponse des routes du site porte `content_revision`, et le webhook aussi. C'est un entier, un seul pour tout l'établissement et pour toutes les langues. Il augmente à chaque changement que le webhook signale : la liste est sur [Événements](/api/webhooks/events).
+
+La règle : gardez la dernière valeur traitée, et ne relisez l'API que si la valeur reçue est plus grande.
+
+<Tip>
+  Sans webhook, relisez la [fiche](/api-reference/establishment/get-establishment) à intervalle régulier et comparez son `content_revision`. Ne relisez le reste que s'il a augmenté. Le webhook reste le moyen le plus économe en [quotas de requêtes](/api/rate-limits).
+</Tip>
+
+## Mettre en cache
+
+Une seule règle : **une entrée de cache par établissement, par ressource et par langue, et une révision par établissement, gardée à part.**
+
+| Entrée | Route |
+| --- | --- |
+| `au-bistrot:establishment` | `GET /api/v1/establishments/au-bistrot` |
+| `au-bistrot:hours` | `GET /api/v1/establishments/au-bistrot/hours` |
+| `au-bistrot:menus:fr`, `au-bistrot:menus:en` | `GET /api/v1/establishments/au-bistrot/menus?locale=…` |
+| `au-bistrot:menu:menu-du-midi:fr`, `…:en` | `GET /api/v1/establishments/au-bistrot/menus/menu-du-midi?locale=…` |
+
+La fiche et les horaires ne dépendent pas de la langue : une entrée chacun. Les menus en ont une par langue, car leur texte et leurs fichiers changent avec `?locale` (voir [Langues](/api/languages)).
+
+La révision ne fait pas partie de la clé : elle est la même en `fr` et en `en`. Quand elle augmente, l'entrée de chaque langue est périmée.
+
+Vos pages lisent toujours le cache. Elles n'appellent l'API que pour remplir une entrée vide, jamais à chaque visite.
+
+## Recevoir le webhook
+
+Quand un contenu change, Le Commis envoie un `POST` signé à votre adresse de réception, avec l'événement `establishment.content_updated`. Il porte le `slug` de l'établissement, la nouvelle `content_revision`, et `changed_resources`, la liste de ce qui a changé. L'envoi part 30 secondes après le premier changement, et regroupe ceux qui le suivent dans ce délai. Le contenu lui-même n'est pas dans le webhook : vous le relisez avec la clé du site.
+
+Votre récepteur fait quatre choses, dans cet ordre :
+
+1. **Vérifier la signature** sur le corps brut, et refuser par `401` une signature fausse ou trop ancienne. L'algorithme est sur [Vérifier la signature](/api/webhooks/signature).
+2. **Écarter un envoi déjà reçu.** Un même envoi peut arriver deux fois : son `X-LeCommis-Delivery` l'identifie. Répondez `200` sans le traiter de nouveau.
+3. **Répondre `200` tout de suite**, avant de relire l'API. Le Commis n'attend que quelques secondes : les délais sont sur [Fonctionnement](/api/webhooks/overview).
+4. **Relire, puis mettre le site à jour** : remplacer les entrées du cache, purger votre CDN ou relancer le build.
+
+Le bouton **Envoyer un test**, sur la même page que le webhook, envoie l'événement `establishment.webhook_test`. Il est signé comme les autres, et sa liste `changed_resources` est vide. Servez-vous-en pour vérifier votre signature avant la mise en ligne.
+
+## Le récepteur complet
+
+Ce serveur Node.js (18 ou plus récent, avec Express) reçoit le webhook, garde le cache, et le donne à vos pages. Le cache est ici en mémoire : avec plusieurs instances, mettez-le dans un stockage partagé.
+
+```javascript server.js
+import express from "express";
+import crypto from "node:crypto";
+
+const API = "https://app.lecommis.fr/api/v1";
+const API_KEY = process.env.LECOMMIS_API_KEY; // la clé du site, lc_…
+const SIGNING_SECRET = process.env.LECOMMIS_SIGNING_SECRET; // le secret du webhook, lc_whsec_…
+const TOLERANCE_SECONDS = 5 * 60;
+const LOCALES = ["fr", "en"];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const cache = new Map(); // "au-bistrot:menus:fr" -> réponse de l'API
+const revisions = new Map(); // "au-bistrot" -> dernière content_revision traitée
+const deliveries = new Map(); // X-LeCommis-Delivery -> date de réception
+
+const app = express();
+
+app.post(
+  "/webhooks/lecommis",
+  express.raw({ type: "application/json" }), // le corps brut, avant tout parsing
+  (req, res) => {
+    const rawBody = req.body.toString("utf8");
+    const timestamp = req.get("X-LeCommis-Timestamp") ?? "";
+    const signature = req.get("X-LeCommis-Signature") ?? "";
+    const deliveryId = req.get("X-LeCommis-Delivery") ?? "";
+
+    // 1. Signature et fraîcheur.
+    if (!isSigned(rawBody, timestamp, signature)) {
+      return res.status(401).send("invalid signature");
+    }
+
+    // 2. Un envoi déjà reçu s'acquitte sans être traité de nouveau.
+    if (alreadyReceived(deliveryId)) {
+      return res.sendStatus(200);
+    }
+
+    // 3. Répondre avant de relire l'API.
+    const event = JSON.parse(rawBody);
+    res.sendStatus(200);
+
+    // 4. Relire et mettre le site à jour.
+    handle(event).catch((error) => console.error("Le Commis", deliveryId, error));
+  }
+);
+
+function isSigned(rawBody, timestamp, signature) {
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!(age <= TOLERANCE_SECONDS)) return false;
+
+  const digest = crypto
+    .createHmac("sha256", SIGNING_SECRET)
+    .update(`${timestamp}.${rawBody}`)
+    .digest("hex");
+  const expected = Buffer.from(`sha256=${digest}`);
+  const received = Buffer.from(signature);
+
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+}
+
+function alreadyReceived(deliveryId) {
+  const now = Date.now();
+  for (const [id, receivedAt] of deliveries) {
+    if (now - receivedAt > DAY_MS) deliveries.delete(id);
+  }
+  if (deliveries.has(deliveryId)) return true;
+  deliveries.set(deliveryId, now);
+  return false;
+}
+
+async function handle(event) {
+  // Le bouton « Envoyer un test » : la signature est vérifiée, il n'y a rien à relire.
+  if (event.type === "establishment.webhook_test") return;
+  // Un type d'événement inconnu s'ignore, sans erreur.
+  if (event.type !== "establishment.content_updated") return;
+
+  const { establishment_slug: slug, content_revision, changed_resources } = event.data;
+  if (content_revision <= (revisions.get(slug) ?? 0)) return; // déjà à jour
+
+  const changed = new Set(changed_resources);
+
+  if (changed.has("profile")) {
+    cache.set(`${slug}:establishment`, await getJson(`/establishments/${slug}`));
+  }
+
+  if (changed.has("business_hours") || changed.has("special_hours")) {
+    cache.set(`${slug}:hours`, await getJson(`/establishments/${slug}/hours`));
+  }
+
+  if (changed.has("menus") || changed.has("master_menu")) {
+    // Un menu a pu disparaître : on efface tous les menus de l'établissement, dans toutes les langues.
+    for (const key of cache.keys()) {
+      if (key.startsWith(`${slug}:menus:`) || key.startsWith(`${slug}:menu:`)) cache.delete(key);
+    }
+    for (const locale of LOCALES) {
+      const list = await getJson(`/establishments/${slug}/menus?locale=${locale}`);
+      cache.set(`${slug}:menus:${locale}`, list);
+
+      for (const { menu_type } of list.menus) {
+        const path = `/establishments/${slug}/menus/${encodeURIComponent(menu_type.slug)}?locale=${locale}`;
+        cache.set(`${slug}:menu:${menu_type.slug}:${locale}`, await getJson(path));
+      }
+    }
+  }
+
+  revisions.set(slug, content_revision);
+  await rebuildSite(slug);
+}
+
+// Ce que vos pages appellent : le cache d'abord, l'API seulement pour une entrée vide.
+// cached("au-bistrot:menus:en", "/establishments/au-bistrot/menus?locale=en")
+export async function cached(key, path) {
+  if (!cache.has(key)) cache.set(key, await getJson(path));
+  return cache.get(key);
+}
+
+// Lecture avec la clé du site, et attente croissante sur 429 ou 5xx.
+async function getJson(path) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API}${path}`, {
+      headers: { Authorization: `Bearer ${API_KEY}` },
+    });
+    if (res.ok) return res.json();
+
+    const retryable = res.status === 429 || res.status >= 500;
+    if (!retryable || attempt === 4) {
+      throw new Error(`Le Commis a répondu ${res.status} sur ${path}`);
+    }
+    const delay = 2 ** attempt * 1000 + Math.random() * 1000; // 1 s, 2 s, 4 s, 8 s, plus un peu de hasard
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
+async function rebuildSite(slug) {
+  // Purgez ici votre CDN, ou relancez le build de votre site statique.
+}
+
+app.listen(3000);
+```
+
+Quelques points sur ce code :
+
+- Seule une signature invalide reçoit `401`. Ce refus n'est pas réessayé par Le Commis, contrairement à un `429`, un `5xx` ou une absence de réponse : voir [Livraison et nouvelles tentatives](/api/webhooks/delivery).
+- `handle` part après la réponse. Si votre hébergement arrête le processus dès la réponse envoyée, confiez `handle` à une file de tâches.
+- Au démarrage, aucune révision n'est connue : le premier webhook relit ce qu'il annonce.
+- La correspondance entre chaque valeur de `changed_resources` et la route à relire est aussi sur [Événements](/api/webhooks/events).
+
+## Afficher les menus
+
+Un menu `generated` se construit depuis `sections`. Un menu `uploaded` n'a que ses fichiers, dans `assets` : voir [Menus](/api/menus/overview).
+
+Pour une image ou un PDF de menu, vous avez deux choix :
+
+- les adresses de `assets[].urls`, lues dans votre cache : toutes les pages du menu, que vous mettez à jour au webhook ;
+- les [liens vers les fichiers du menu](/api/menus/file-links) (`/r/menus`, `/r/master_menu`) : sans clé, ils mènent toujours au fichier du moment, sans rien à mettre à jour.
+
+En anglais, le texte d'un plat non traduit arrive en français, et un fichier n'existe que s'il couvre l'anglais. Affichez ce que vous recevez, et vérifiez `language_scope` avant de montrer un fichier : voir [Langues](/api/languages).
+
+## Avant la mise en ligne
+
+<Check>La clé du site reste sur votre serveur, jamais dans le navigateur : [Clés et niveaux](/api/authentication).</Check>
+<Check>Le cache a une entrée par établissement, ressource et langue, et la révision est gardée à part : [Mettre en cache](#mettre-en-cache).</Check>
+<Check>Le site affiche le texte reçu en anglais tel quel, et ne montre un fichier que si son `language_scope` couvre la langue : [Langues](/api/languages).</Check>
+<Check>Chaque champ qui peut valoir `null` a son affichage : [Fiche et horaires](/api/establishment), [Menus](/api/menus/overview).</Check>
+<Check>Un `429` déclenche une attente croissante avant de réessayer : [Quotas](/api/rate-limits).</Check>
+<Check>Le bouton **Envoyer un test** passe la vérification de signature, et un envoi reçu deux fois n'est traité qu'une fois : [Vérifier la signature](/api/webhooks/signature).</Check>
+<Check>Chaque lien `/r/menus` du site a été ouvert, dans chaque langue affichée, et mène au bon fichier : [Liens vers les fichiers du menu](/api/menus/file-links).</Check>

@@ -1,0 +1,135 @@
+---
+title: "Démarrage rapide"
+icon: "rocket"
+description: "Créez une clé et passez un premier appel à l'API Le Commis, en lecture, sans rien changer dans l'établissement."
+---
+
+import CreateKey from '/snippets/create-key.mdx'
+
+Cette page vous mène à un premier appel réussi. C'est une lecture : elle ne change rien dans Le Commis. Il vous faut un accès à Le Commis pour créer la clé, et un terminal.
+
+## Créer une clé
+
+Prenez la clé qui correspond à ce que vous construisez :
+
+- la **clé du site** (`lc_…`), pour le site du restaurant ;
+- une **clé personnelle** (`lcp_…`), pour votre outil qui publie. Le niveau **Lecture** suffit pour cette page.
+
+Les deux sortes de clés et leurs niveaux sont décrits dans [Clés et niveaux](/api/authentication).
+
+<CreateKey />
+
+Rangez la clé dans une variable d'environnement de votre serveur. Les exemples de cette page la lisent dans `LECOMMIS_API_KEY` :
+
+```bash
+export LECOMMIS_API_KEY="lc_…"   # ou "lcp_…" pour une clé personnelle
+```
+
+## Trouver le slug
+
+L'établissement se désigne par son **slug** : c'est la fin de l'**URL de l'API** que vous venez de copier. Dans les exemples, il vaut `au-bistrot` : remplacez-le par le vôtre.
+
+## Premier appel
+
+<Tabs>
+  <Tab title="Clé du site">
+    Lisez la fiche de l'établissement par [`GET /api/v1/establishments/{slug}`](/api-reference/establishment/get-establishment).
+
+    <CodeGroup>
+
+    ```bash curl
+    curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot" \
+      -H "Authorization: Bearer $LECOMMIS_API_KEY"
+    ```
+
+    ```js JavaScript
+    const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot", {
+      headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+    });
+    const establishment = await res.json();
+    console.log(res.status, establishment.name);
+    ```
+
+    </CodeGroup>
+
+    ```json Réponse 200 (extrait)
+    {
+      "language": "fr",
+      "content_revision": 7,
+      "name": "Au Bistrot",
+      "description": "Bistrot de quartier, cuisine de saison.",
+      "public_category": "Restaurant français",
+      "website_url": "https://aubistrot.fr"
+    }
+    ```
+
+    La réponse entière, avec le contact, l'adresse et le logo, est décrite dans [Fiche et horaires](/api/establishment).
+  </Tab>
+  <Tab title="Clé personnelle">
+    Listez les comptes connectés de l'établissement par [`GET /api/v1/establishments/{slug}/external_profiles`](/api-reference/external-profiles/list-external-profiles). Ce sont les comptes sur lesquels votre outil pourra publier.
+
+    <CodeGroup>
+
+    ```bash curl
+    curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles" \
+      -H "Authorization: Bearer $LECOMMIS_API_KEY"
+    ```
+
+    ```js JavaScript
+    const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles", {
+      headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+    });
+    const { external_profiles } = await res.json();
+    console.log(res.status, external_profiles.map((account) => account.platform));
+    ```
+
+    </CodeGroup>
+
+    ```json Réponse 200
+    {
+      "external_profiles": [
+        {
+          "id": 12,
+          "platform": "facebook",
+          "asset_type": "facebook_page",
+          "name": "Au Bistrot",
+          "username": "aubistrot",
+          "url": "https://www.facebook.com/aubistrot",
+          "picture_url": "https://scontent.xx.fbcdn.net/v/t39.30808-1/avatar.jpg",
+          "state": "ok"
+        }
+      ]
+    }
+    ```
+
+    L'`id` d'un compte est celui que vous passerez à la création d'une publication. `state` dit si une publication peut partir vers ce compte : voir [Comptes connectés](/api/accounts).
+
+    <Note>
+      Cette route demande une clé personnelle. Avec la clé du site, elle répond `401`.
+    </Note>
+  </Tab>
+</Tabs>
+
+## Si l'appel échoue
+
+| Réponse | `code` | Ce qu'il faut vérifier |
+| --- | --- | --- |
+| `401` | `unauthorized` | La clé est absente, mal copiée ou révoquée, ou envoyée sans le mot `Bearer`. |
+| `403` | `forbidden` | Clé personnelle : sa personne n'a pas le droit de voir l'établissement, ou n'a plus accès à l'établissement. |
+| `404` | `not_found` | Le slug n'est pas celui de l'établissement de la clé. |
+
+Les autres réponses sont dans [Erreurs](/api/errors).
+
+## Ensuite
+
+<CardGroup cols={3}>
+  <Card title="Tenir un site à jour" icon="globe" href="/guides/keep-site-updated">
+    Afficher les données de l'établissement et les rafraîchir quand elles changent.
+  </Card>
+  <Card title="Publier depuis votre outil" icon="share-nodes" href="/guides/publish-from-your-tool">
+    Envoyer une image et programmer une publication sur plusieurs comptes.
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/establishment/get-establishment">
+    Chaque route, ce qu'elle accepte et ce qu'elle répond, champ par champ.
+  </Card>
+</CardGroup>

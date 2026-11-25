@@ -1,0 +1,104 @@
+---
+title: "Ce que l'assistant sait faire"
+description: "Les outils que Le Commis donne à votre assistant, rangés par sujet, avec le niveau de clé et le droit que chacun demande."
+---
+
+Une fois branché, votre assistant travaille avec des outils de Le Commis. Il ne voit que ceux que permettent le niveau de sa clé et vos droits : les autres n'apparaissent pas dans sa liste.
+
+Chaque tableau se lit ainsi :
+
+- **Ce que vous pouvez demander**, en langage courant ;
+- **l'outil**, sous le nom que votre assistant peut afficher quand il l'utilise ou vous demande votre accord ;
+- **le niveau de clé minimal** : Lecture, Brouillons ou Écriture. Une clé Écriture a aussi les outils des deux autres niveaux, une clé Brouillons ceux de la lecture ;
+- **le droit Le Commis** que votre rôle doit porter. Un droit « Gestion complète » donne tous ceux de sa rubrique : « Gestion complète des publications » donne par exemple tous les droits sur les publications.
+
+Brancher un assistant demande en plus le droit « Utiliser l'assistant ».
+
+Deux mentions signalent les actions à faire avec soin :
+
+- **Public** : l'action change ce que vos clients voient sur une plateforme ;
+- **Définitif** : l'action ne se défait pas.
+
+## Fiche et horaires
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Lire la fiche : coordonnées, horaires habituels, horaires exceptionnels à venir, fermetures suggérées pour les jours fériés | `get_establishment` | Lecture | Voir l'établissement |
+| Fermer un jour à venir, aujourd'hui compris, ou l'ouvrir à d'autres heures ; plusieurs jours fermés de suite en une seule demande. **Public** : le changement est envoyé à Google quand votre compte Google est connecté. Les horaires habituels se changent depuis la fiche de l'établissement ; pour refaire un jour qui a déjà un horaire exceptionnel, supprimez-le d'abord depuis la fiche. | `update_special_hours` | Écriture | Gestion complète de l'établissement |
+
+## Votre marque
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Lire l'identité de l'établissement et vos consignes d'écriture, pour écrire une publication ou une réponse dans votre ton | `get_brand_context` | Lecture | Voir l'établissement |
+
+## Menus
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Lire les menus du moment : formules, plats et prix quand ils sont renseignés, et les visuels du menu à publier | `get_current_menus` | Lecture | Voir les menus, Voir les types de menu |
+
+## Avis
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Les chiffres de la page des avis : total, note moyenne, taux de réponse, le mois en cours comparé au précédent, les derniers avis sans réponse et les derniers avis négatifs | `get_reviews_overview` | Lecture | Voir les avis, Voir les statistiques des avis |
+| Chercher des avis : sans réponse, négatifs, par note, par plateforme, par date ou par mot | `search_reviews` | Lecture | Voir les avis |
+| Lire un avis en entier, avec sa réponse et la suggestion de réponse | `get_review` | Lecture | Voir les avis |
+| Répondre à un avis Google qui n'a pas encore de réponse, au nom de l'établissement. **Public**. Une réponse déjà publiée se modifie depuis la page de l'avis. | `reply_to_review` | Écriture | Voir les avis, Répondre aux avis |
+
+## Publications
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Chercher les publications créées depuis Le Commis, par statut, par plateforme ou par date | `search_posts` | Lecture | Voir les publications |
+| Lire une publication en entier : texte, statut, lien publié, médias, publications liées, réglages, et ce qui l'empêche encore de partir | `get_post` | Lecture | Voir les publications |
+| Préparer des brouillons, un par compte connecté choisi, avec des images données par leur adresse sur internet ou un visuel d'un menu. Rien ne part : les brouillons apparaissent tout de suite dans Le Commis. | `draft_posts` | Brouillons | Créer une publication |
+| Modifier le texte, le créneau ou les réglages d'une publication qui n'est pas encore partie, et reporter le même texte et le même créneau sur les publications liées | `update_post` | Écriture | Voir les publications, Modifier une publication |
+| Programmer des publications à une date et une heure à venir : elles partent seules à l'heure dite. **Public** | `schedule_posts` | Écriture | Voir les publications, Créer une publication |
+| Publier maintenant des publications qui ne sont pas encore parties. **Public** | `publish_posts` | Écriture | Voir les publications, Créer une publication |
+| Retirer de Facebook ou de Google une publication en ligne : elle redevient un brouillon dans Le Commis, avec son texte et ses médias. Pour Instagram et TikTok, retirez-la depuis l'application de la plateforme, puis demandez à l'assistant de la retirer : elle redevient alors un brouillon. **Public** | `unpublish_posts` | Écriture | Voir les publications, Supprimer une publication |
+| Supprimer une publication qui n'a jamais été transmise à sa plateforme : brouillon, publication programmée (son départ est annulé) ou en échec. Une publication en ligne se retire d'abord. **Définitif** | `delete_posts` | Écriture | Voir les publications, Supprimer une publication |
+
+<Tip>
+  Avec une clé Brouillons, retouchez ou supprimez un brouillon depuis Le Commis.
+</Tip>
+
+## Demandes des formulaires
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Chercher les demandes reçues par les formulaires de votre site : celles à traiter par défaut, ou par statut, par date ou par mot | `search_form_submissions` | Lecture | Voir les formulaires et soumissions |
+| Lire une demande en entier : message, e-mail et téléphone du client, réponses déjà envoyées et brouillon de réponse préparé par l'IA | `get_form_submission` | Lecture | Voir les formulaires et soumissions |
+
+## Comptes connectés
+
+| Ce que vous pouvez demander | Outil | Niveau minimal | Droit Le Commis |
+| --- | --- | --- | --- |
+| Voir les comptes connectés de chaque plateforme, leur état et ce qu'ils permettent : publier, répondre aux avis, recevoir les horaires ou les menus, récupérer les avis | `get_connected_accounts` | Lecture | Voir l'établissement |
+| Suivre les synchronisations avec ces comptes (horaires envoyés, fiche, menus, avis récupérés) et leur résultat | `search_sync_runs` | Lecture | Voir l'établissement |
+
+## Exemples de demandes
+
+- « Résume les avis du mois et dis-moi lesquels méritent une réponse. »
+- « Lis l'avis n° 123 et propose-moi une réponse. » Puis, une fois le texte validé : « Publie cette réponse. »
+- « Quelles demandes sont arrivées depuis lundi ? Aide-moi à répondre à la première. »
+- « Prépare une publication Facebook et Instagram avec le visuel du menu de ce midi. »
+- « Qu'est-ce qui empêche mon brouillon Google de partir ? »
+- « Programme les brouillons d'hier pour vendredi 18 h. »
+- « Décale la publication de samedi à dimanche 11 h. »
+- « Retire de Facebook la publication sur le brunch. »
+- « Ferme le restaurant du 24 au 26 décembre. »
+- « Un de mes comptes connectés doit-il être reconnecté ? »
+- « Les horaires de Noël sont-ils bien partis sur Google ? »
+
+## Aller plus loin
+
+<CardGroup cols={2}>
+  <Card title="Ce que fait votre assistant" icon="robot" href="/assistant/overview">
+    Ce qu'il apporte, et comment il agit avec vos droits.
+  </Card>
+  <Card title="Brancher votre assistant" icon="plug" href="/assistant/connect">
+    Créer une clé personnelle, choisir son niveau, la donner à votre assistant.
+  </Card>
+</CardGroup>

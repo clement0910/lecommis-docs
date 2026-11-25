@@ -1,5 +1,6 @@
 ---
 title: "Roadmap"
+icon: "map"
 description: "Pistes d'évolution envisagées pour la plateforme d'intégration Le Commis."
 ---
 
@@ -9,12 +10,12 @@ description: "Pistes d'évolution envisagées pour la plateforme d'intégration 
 
 ## Prochainement
 
-- **Profils sociaux de l'établissement** — l'ajout des profils sociaux (`external_profiles`) à l'API et aux webhooks pourrait vous permettre de récupérer l'ensemble des profils sociaux de l'établissement.
-- **En-têtes de quota** — des en-têtes de quota pourraient éventuellement être ajoutés aux réponses de l'API pour vous indiquer le quota de requêtes restant.
-
-## Plus tard
-
-- **MCP (Model Context Protocol)** — une intégration MCP avec une API externe pourrait être envisagée, à un horizon plus lointain.
+- **Webhooks de publications** — un événement pourrait vous prévenir quand une publication est en ligne ou en échec, sans avoir à la relire.
+- **Rejouer une création sans doublon** — un en-tête `Idempotency-Key` sur la création d'une publication pourrait permettre de renvoyer une requête coupée sans créer deux fois.
+- **Un code sur une publication en échec** — un code stable, à côté de `error_message`, pourrait dire à votre code la cause de l'échec.
+- **Ordre des médias d'un carrousel** — l'ordre dans lequel vous listez les médias pourrait être garanti à la publication.
+- **Envoi d'une vidéo** — l'API pourrait accepter l'envoi d'une vidéo, comme elle accepte une image.
+- **En-têtes de quota** — des en-têtes pourraient être ajoutés aux réponses de l'API pour vous indiquer le quota de requêtes restant, et un en-tête `Retry-After` sur un `429`.
 
 ## Un besoin à proposer ?
 

@@ -1,7 +1,72 @@
 ---
 title: "Changelog"
-description: "Historique des évolutions de l'API, des redirections de fichiers et des webhooks Le Commis."
+icon: "clock-rotate-left"
+description: "Historique des évolutions de l'API, de ses webhooks et de l'assistant IA de Le Commis."
 ---
+
+<Update label="Novembre 2026" description="Publications par l'API, clés personnelles, assistant IA ; l'authentification et les erreurs changent">
+
+<Warning>
+  Cette version change l'authentification, la forme des erreurs et les quotas de requêtes. Un site déjà branché sur l'API doit être mis à jour : voyez « Changements cassants » ci-dessous.
+</Warning>
+
+## Changements cassants
+
+- **L'en-tête d'authentification change.** La clé passe dans `Authorization: Bearer <clé>`. L'en-tête `X-Api-Key` n'est plus lu : une clé envoyée ainsi vaut une clé absente, et la réponse est `401`.
+- **Les anciennes clés ne fonctionnent plus.** Créez une clé du site (`lc_…`) dans Le Commis : **Établissement**, carte **Clés API et intégration MCP**, **Accéder**. Changez la clé et l'en-tête dans la même intervention.
+- **Une seule forme d'erreur.** Le corps `{ "error": "…" }` devient `{ "code", "message", "field" }`. Lisez `code` : c'est lui qui est stable. Le détail est sur la page [Erreurs](/api/errors).
+- **Les quotas de requêtes changent.** 60 requêtes par minute et par clé, 300 par minute et par IP, à la place de 120 par heure et par clé et 500 par heure et par IP. C'est plus large sur une heure, plus strict en rafale. Le détail est sur la page [Quotas de requêtes](/api/rate-limits).
+- **Un `402` à la fin de l'abonnement.** Un établissement dont l'abonnement est terminé répond `402` `subscription_required`, à la place de `404`. Les routes que lit la clé du site restent ouvertes pendant la période de grâce.
+- **La clé est lue avant l'adresse.** Une clé invalide répond `401`, même sur un établissement inconnu. Une clé valide d'un autre établissement répond `404`.
+- **Le champ `category` de la fiche est retiré.** Il doublait `public_category` depuis juillet 2026 : lisez `public_category`, qui porte la même valeur.
+- **L'API n'a plus à être activée.** L'interrupteur des réglages disparaît : une clé suffit. Pour couper l'accès, révoquez les clés. Un webhook ne dépend plus que de son propre statut.
+
+<CodeGroup>
+
+```bash Avant
+curl https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+  -H "X-Api-Key: <clé>"
+```
+
+```bash Maintenant
+curl https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+  -H "Authorization: Bearer lc_…"
+```
+
+</CodeGroup>
+
+## Publier par l'API
+
+L'API n'est plus en lecture seule. Avec une clé personnelle, votre outil prépare, programme et publie sur les comptes connectés de l'établissement : Facebook, Instagram, Google et TikTok.
+
+<CardGroup cols={2}>
+  <Card title="Publications" href="/api/posts/overview">
+    Une publication par compte, ses statuts, et les routes pour la créer, la programmer, la publier, la retirer.
+  </Card>
+  <Card title="Publier depuis votre outil" href="/guides/publish-from-your-tool">
+    Un script qui envoie une image, programme sur deux comptes, relit, décale et supprime.
+  </Card>
+  <Card title="Médias" href="/api/media">
+    Envoyer une image, par fichier ou par adresse.
+  </Card>
+  <Card title="Réglages par plateforme" href="/api/posts/settings">
+    Les réglages propres à Instagram, Google et TikTok.
+  </Card>
+</CardGroup>
+
+## Clés personnelles
+
+Une clé personnelle (`lcp_…`) agit pour une personne de l'établissement, avec ses droits. Son niveau borne ce qu'elle peut faire : `read` pour lire, `draft` pour préparer des brouillons, `write` pour agir. La clé du site continue de lire la fiche, les horaires et les menus. Le détail est sur la page [Authentification](/api/authentication).
+
+## Assistant IA
+
+Un assistant IA se branche sur Le Commis avec une clé personnelle : il lit les données de l'établissement et, selon le niveau de la clé, prépare des brouillons ou agit. Voyez [Assistant IA : vue d'ensemble](/assistant/overview).
+
+## Nouvelles adresses dans la référence
+
+Les pages de la référence ont une adresse stable, par exemple `/api-reference/posts/create-post`. Les anciennes adresses redirigent vers les nouvelles.
+
+</Update>
 
 <Update label="Juillet 2026" description="Type de commerce, catégorie publique et établissements en brouillon">
 

@@ -1,0 +1,84 @@
+---
+title: "Ce que fait votre assistant"
+description: "Ce que votre assistant IA lit et fait dans Le Commis une fois branché, selon le niveau de sa clé et vos droits."
+---
+
+Vous pouvez brancher votre propre assistant IA sur Le Commis, par exemple Hermes, Claude Code ou Codex. Vous lui parlez en langage courant : il lit les données de votre établissement et, si vous le lui permettez, prépare ou fait des actions pour vous.
+
+Le branchement passe par le MCP (Model Context Protocol), la norme qui permet à un assistant IA de se connecter à un service. Votre assistant a besoin d'une clé personnelle et de l'adresse du serveur de Le Commis. Les étapes sont dans [Brancher votre assistant](/assistant/connect).
+
+## Ce qu'il apporte
+
+### La fiche et les horaires
+
+L'assistant connaît la fiche de l'établissement : coordonnées, horaires habituels, horaires exceptionnels à venir. Avec une clé Écriture, il ferme un jour à venir, aujourd'hui compris, ou l'ouvre à d'autres heures. Le changement est envoyé à Google quand votre compte Google est connecté.
+
+### Votre marque
+
+Il lit l'identité de l'établissement et vos consignes d'écriture. Il s'en sert pour écrire une publication ou une réponse dans votre ton.
+
+### Les menus
+
+Il lit les menus du moment : formules, plats et prix, quand ils sont renseignés. Il peut s'appuyer sur un menu pour préparer une publication, et y joindre un visuel de ce menu.
+
+### Les avis
+
+Il lit les avis Google, Facebook et TripAdvisor : les chiffres de la page des avis, la recherche (sans réponse, négatifs, par note, par plateforme, par date) et un avis en entier. Avec une clé Écriture, il répond à un avis Google qui n'a pas encore de réponse. La réponse est publique, au nom de l'établissement.
+
+### Les publications
+
+Il lit les publications créées depuis Le Commis : leur texte, leur statut et ce qui les empêche encore de partir. Selon le niveau de la clé, il prépare des brouillons, un par compte connecté choisi, avec des images données par leur adresse sur internet ou un visuel d'un menu. Avec une clé Écriture, il publie, programme, modifie, retire ou supprime une publication.
+
+### Les demandes des formulaires
+
+Il lit les demandes reçues par les formulaires de votre site, avec l'e-mail et le téléphone des clients. Il retrouve celles à traiter et vous aide à rédiger votre réponse.
+
+### Les comptes connectés
+
+Il connaît vos comptes connectés, leur état, et suit leurs synchronisations avec Le Commis : il vous dit par exemple si un compte doit être reconnecté.
+
+Le détail, outil par outil, est sur la page [Ce que l'assistant sait faire](/assistant/tools).
+
+## Il agit avec vos droits
+
+La clé personnelle appartient à la personne qui l'a créée, sur un seul établissement. L'assistant agit en son nom, et ne peut jamais plus qu'elle.
+
+- **Il voit ce que vous voyez.** Ce que vous ne voyez pas dans Le Commis, l'assistant ne le voit pas non plus.
+- **Vos droits sont relus à chaque demande.** Un droit qui vous est retiré lui est retiré dès la demande suivante.
+- **Le niveau de la clé fixe un plafond.** Une clé Écriture tenue par une personne qui n'a pas le droit de publier ne publie pas.
+- **Une clé, un établissement.** Pour plusieurs établissements, il faut une clé par établissement.
+
+## Les trois niveaux
+
+Vous choisissez le niveau à la création de la clé. Chaque niveau ajoute des capacités au précédent.
+
+- **Lecture** : l'assistant lit et ne change rien. Par exemple : « Quels avis n'ont pas encore de réponse ? », « Qu'y a-t-il au menu ce midi ? », « Quelles demandes sont arrivées cette semaine ? ».
+- **Brouillons** : il prépare aussi des publications en brouillon, que vous relisez et publiez vous-même depuis Le Commis. Par exemple : « Prépare une publication Facebook et Instagram sur le menu de ce midi. »
+- **Écriture** : il agit aussi pour vous : publier, programmer, modifier, retirer, supprimer, répondre à un avis Google, changer les horaires d'un jour. Par exemple : « Programme ce brouillon pour samedi 11 h », « Ferme le restaurant le 24 décembre au soir ».
+
+<Warning>
+  Le Commis ne vous demande pas de confirmation avant une action de l'assistant : elle part dès qu'il la lance. C'est votre assistant qui vous demande votre accord, ou non, selon son réglage. Certains assistants ne demandent rien par défaut.
+
+  Le texte d'un avis ou d'une demande est écrit par quelqu'un d'autre. Si votre assistant ne demande rien, un texte piégé peut le pousser à agir. En cas de doute, choisissez une clé Lecture ou Brouillons.
+</Warning>
+
+## Abonnement et crédits IA
+
+L'assistant suit l'abonnement de l'établissement :
+
+- **Abonnement actif** : l'assistant peut tout ce que permettent le niveau de la clé et vos droits.
+- **Pendant les 15 jours qui suivent la fin de l'abonnement** : il lit encore, mais ne change plus rien.
+- **Ensuite** : il n'a plus accès à l'établissement.
+
+Le branchement ne consomme pas vos crédits IA : c'est le modèle de votre assistant qui travaille, pas celui de Le Commis.
+
+## Aller plus loin
+
+<CardGroup cols={2}>
+  <Card title="Brancher votre assistant" icon="plug" href="/assistant/connect">
+    Créer une clé personnelle, choisir son niveau, la donner à votre assistant.
+  </Card>
+  <Card title="Ce que l'assistant sait faire" icon="list-check" href="/assistant/tools">
+    Chaque outil, le niveau de clé et le droit qu'il demande.
+  </Card>
+</CardGroup>

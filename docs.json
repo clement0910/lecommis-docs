@@ -2,81 +2,101 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Le Commis API",
-  "description": "Documentation développeur de l'API, des redirections d'assets et des webhooks Le Commis.",
+  "description": "Documentation développeur de Le Commis : l'API (établissement, menus, comptes connectés, médias, publications), ses webhooks, et l'assistant IA du gérant.",
   "colors": {
     "primary": "#6f7c45",
     "light": "#9aa86b",
     "dark": "#4f5a31"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "/favicon.png",
   "logo": {
     "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
+    "dark": "/logo/dark.png"
   },
   "navigation": {
+    "global": {
+      "anchors": [
+        {
+          "anchor": "Tableau de bord",
+          "icon": "gauge",
+          "href": "https://app.lecommis.fr"
+        },
+        {
+          "anchor": "Statut",
+          "icon": "heart-pulse",
+          "href": "https://status.lecommis.fr"
+        }
+      ]
+    },
     "tabs": [
       {
-        "tab": "Guide",
+        "tab": "Documentation",
         "groups": [
           {
             "group": "Démarrer",
             "pages": [
-              "essentials/introduction",
-              "essentials/quickstart",
-              "essentials/choisir-son-integration"
+              "introduction",
+              "quickstart",
+              "changelog",
+              "roadmap"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/keep-site-updated",
+              "guides/publish-from-your-tool"
             ]
           },
           {
             "group": "API",
             "pages": [
-              "integrations/api/overview",
-              "integrations/api/establishment",
-              "integrations/api/hours",
-              "integrations/api/menus",
-              "integrations/api/content-revision"
+              "api/overview",
+              "api/authentication",
+              "api/errors",
+              "api/rate-limits",
+              "api/languages",
+              "api/establishment",
+              {
+                "group": "Menus",
+                "pages": [
+                  "api/menus/overview",
+                  "api/menus/file-links"
+                ]
+              },
+              "api/accounts",
+              "api/media",
+              {
+                "group": "Publications",
+                "pages": [
+                  "api/posts/overview",
+                  "api/posts/create",
+                  "api/posts/lifecycle",
+                  "api/posts/settings"
+                ]
+              },
+              {
+                "group": "Webhooks",
+                "pages": [
+                  "api/webhooks/overview",
+                  "api/webhooks/events",
+                  "api/webhooks/signature",
+                  "api/webhooks/delivery"
+                ]
+              }
             ]
-          },
+          }
+        ]
+      },
+      {
+        "tab": "Assistant IA",
+        "groups": [
           {
-            "group": "Redirections & fichiers de menu",
+            "group": "Votre assistant",
             "pages": [
-              "integrations/redirects/overview",
-              "integrations/redirects/master-menu",
-              "integrations/redirects/menu-assets"
-            ]
-          },
-          {
-            "group": "Webhooks",
-            "pages": [
-              "integrations/webhooks/overview",
-              "integrations/webhooks/security",
-              "integrations/webhooks/events",
-              "integrations/webhooks/retries",
-              "integrations/webhooks/implementation"
-            ]
-          },
-          {
-            "group": "Langues & i18n",
-            "pages": [
-              "i18n/overview",
-              "i18n/selecting-language",
-              "i18n/fallback-behavior",
-              "i18n/multilingual-sites"
-            ]
-          },
-          {
-            "group": "Référence",
-            "pages": [
-              "essentials/authentication",
-              "essentials/rate-limiting",
-              "essentials/errors",
-              "essentials/best-practices"
-            ]
-          },
-          {
-            "group": "Évolutions",
-            "pages": [
-              "changelog",
-              "roadmap"
+              "assistant/overview",
+              "assistant/connect",
+              "assistant/tools"
             ]
           }
         ]
@@ -92,6 +112,30 @@
     ]
   },
   "redirects": [
+    { "source": "/essentials/introduction", "destination": "/introduction" },
+    { "source": "/essentials/choisir-son-integration", "destination": "/introduction" },
+    { "source": "/essentials/quickstart", "destination": "/quickstart" },
+    { "source": "/essentials/authentication", "destination": "/api/authentication" },
+    { "source": "/essentials/errors", "destination": "/api/errors" },
+    { "source": "/essentials/rate-limiting", "destination": "/api/rate-limits" },
+    { "source": "/essentials/best-practices", "destination": "/guides/keep-site-updated" },
+    { "source": "/integrations/api/overview", "destination": "/api/overview" },
+    { "source": "/integrations/api/establishment", "destination": "/api/establishment" },
+    { "source": "/integrations/api/hours", "destination": "/api/establishment" },
+    { "source": "/integrations/api/menus", "destination": "/api/menus/overview" },
+    { "source": "/integrations/api/content-revision", "destination": "/guides/keep-site-updated" },
+    { "source": "/integrations/redirects/overview", "destination": "/api/menus/file-links" },
+    { "source": "/integrations/redirects/master-menu", "destination": "/api/menus/file-links" },
+    { "source": "/integrations/redirects/menu-assets", "destination": "/api/menus/file-links" },
+    { "source": "/integrations/webhooks/overview", "destination": "/api/webhooks/overview" },
+    { "source": "/integrations/webhooks/events", "destination": "/api/webhooks/events" },
+    { "source": "/integrations/webhooks/security", "destination": "/api/webhooks/signature" },
+    { "source": "/integrations/webhooks/retries", "destination": "/api/webhooks/delivery" },
+    { "source": "/integrations/webhooks/implementation", "destination": "/guides/keep-site-updated" },
+    { "source": "/i18n/overview", "destination": "/api/languages" },
+    { "source": "/i18n/selecting-language", "destination": "/api/languages" },
+    { "source": "/i18n/fallback-behavior", "destination": "/api/languages" },
+    { "source": "/i18n/multilingual-sites", "destination": "/guides/keep-site-updated" },
     {
       "source": "/api-reference/établissement/renvoie-lidentité-dun-établissement",
       "destination": "/api-reference/establishment/get-establishment"
@@ -116,14 +160,14 @@
   "navbar": {
     "links": [
       {
-        "label": "Tableau de bord",
-        "href": "https://app.lecommis.fr"
+        "label": "Le Commis",
+        "href": "https://lecommis.fr"
       }
     ],
     "primary": {
       "type": "button",
-      "label": "Le Commis",
-      "href": "https://lecommis.fr"
+      "label": "Tableau de bord",
+      "href": "https://app.lecommis.fr"
     }
   },
   "footer": {

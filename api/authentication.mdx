@@ -1,0 +1,159 @@
+---
+title: "Clés et niveaux"
+description: "L'en-tête Authorization, la clé du site et la clé personnelle, les niveaux read, draft et write, la création d'une clé et les refus d'authentification."
+---
+
+import CreateKey from '/snippets/create-key.mdx'
+
+Chaque requête vers l'API Le Commis porte une clé. Il en existe deux sortes : la **clé du site**, qui lit ce que le site de l'établissement montre, et la **clé personnelle**, qui agit pour une personne de l'établissement, avec ses droits.
+
+## L'en-tête `Authorization`
+
+Envoyez la clé après le mot `Bearer` :
+
+<CodeGroup>
+```bash curl
+curl https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot",
+  {
+    headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+  },
+);
+```
+</CodeGroup>
+
+Le mot `Bearer` est obligatoire, en majuscules ou non. Une clé envoyée seule, sans `Bearer`, est traitée comme une clé absente.
+
+Une clé appartient à **un seul établissement**. L'établissement vient de la clé : le slug de l'adresse doit le désigner. Un slug qui désigne un autre établissement répond `404`.
+
+## Deux sortes de clés
+
+| | Clé du site | Clé personnelle |
+| --- | --- | --- |
+| Préfixe | `lc_…` | `lcp_…` |
+| Ce qu'elle ouvre | La fiche, les horaires et les menus | Toutes les routes de l'API, avec les droits de sa personne, et l'[assistant](/assistant/overview) |
+| À qui elle appartient | À l'établissement | À la personne qui l'a créée |
+| Quand une personne quitte l'équipe | Elle continue de marcher | Elle cesse de marcher |
+| Niveau | Aucun | `read`, `draft` ou `write` |
+| Qui la crée | Le gérant | Chaque personne, pour elle-même |
+
+### La clé du site
+
+La clé du site lit ce que le site de l'établissement affiche : sa [fiche et ses horaires](/api/establishment), ses [menus](/api/menus/overview). Elle ne fait rien d'autre : sur toute autre route, elle est traitée comme une clé absente et reçoit `401`. C'est la clé à mettre dans le serveur d'un site web.
+
+### La clé personnelle
+
+Une clé personnelle agit pour la personne qui l'a créée. Elle ne fait jamais plus que cette personne sur l'établissement : ses droits sont relus à chaque requête. Sans le droit voulu, la requête répond `403` `forbidden`.
+
+Elle ouvre les routes qui agissent pour une personne ([comptes connectés](/api/accounts), [médias](/api/media), [publications](/api/posts/overview)). Elle lit aussi la fiche, les horaires et les menus, si sa personne a le droit de les voir.
+
+Pour une intégration qui doit durer, comme l'outil d'une agence ou un script de publication, **créez la clé sous le compte du gérant** : une clé personnelle s'arrête quand sa personne quitte l'équipe.
+
+## Les niveaux
+
+Chaque clé personnelle porte un niveau, choisi à sa création. Le niveau borne ce que la clé peut faire, quels que soient les droits de sa personne : une clé `read` tenue par le gérant n'écrit pas.
+
+| Niveau | Libellé dans Le Commis | Ce que la clé peut faire |
+| --- | --- | --- |
+| `read` | Lecture | Lire : fiche, horaires, menus, comptes connectés, publications. |
+| `draft` | Brouillons | Tout ce que fait `read`, plus envoyer une image et créer une publication en brouillon. |
+| `write` | Écriture | Tout ce que fait `draft`, plus créer une publication programmée ou publiée tout de suite, la modifier, la programmer, la déprogrammer, la publier, la retirer et la supprimer. |
+
+Une action au-dessus du niveau de la clé répond `403` `insufficient_scope`. Le niveau que demande chaque ressource est donné dans la [vue d'ensemble](/api/overview#les-ressources), et chaque page de ressource le rappelle.
+
+Le niveau vaut aussi pour l'assistant branché avec la clé : voir [ce que l'assistant sait faire](/assistant/tools).
+
+## Une clé reste côté serveur
+
+<Warning>
+  N'exposez **jamais** une clé côté client : JavaScript de navigateur, application mobile distribuée, dépôt Git public, variables de build d'un site. Appelez l'API depuis votre serveur. Une clé exposée se révoque tout de suite.
+</Warning>
+
+Rangez la clé dans une variable d'environnement plutôt que dans votre code :
+
+```bash
+export LECOMMIS_API_KEY="lc_…"
+```
+
+## Créer une clé
+
+<CreateKey />
+
+Chaque clé figure sur la page des clés avec son nom, le début de la clé, son niveau pour une clé personnelle, sa date de création et sa dernière utilisation (« Utilisée il y a… » ou « Jamais utilisée »).
+
+<Note>
+  Chacun voit et révoque ses propres clés personnelles. Le gérant voit et révoque toutes les clés de l'établissement. Quand une clé du site est créée ou révoquée, Le Commis prévient l'établissement par e-mail.
+</Note>
+
+## Changer, remplacer ou révoquer une clé
+
+**Révoquer** une clé l'arrête tout de suite : sur la page des clés, cliquez sur **Révoquer** en face de la clé, puis confirmez. Tout ce qui l'utilise reçoit alors `401`.
+
+Le niveau d'une clé et la clé elle-même ne changent pas. Pour un autre niveau, pour une clé perdue ou pour une clé qui a pu être vue, remplacez-la sans coupure :
+
+1. créez une nouvelle clé ;
+2. mettez-la dans votre serveur ;
+3. révoquez l'ancienne.
+
+## Quand une personne quitte l'équipe
+
+- **Dès qu'elle ne fait plus partie de l'équipe**, ou que son accès est désactivé, ses clés personnelles sont refusées : chaque requête répond `403` `forbidden`.
+- **Le gérant voit encore ses clés** sur la page des clés, sous la mention « Clé de » suivie du nom de la personne, et peut les révoquer.
+- **Si son compte est supprimé**, ses clés sont supprimées avec lui : chaque requête répond alors `401`.
+
+La clé du site n'appartient à personne : elle continue de marcher.
+
+## Refus d'authentification
+
+La clé est lue avant l'adresse : une clé absente ou inconnue répond `401`, quel que soit le slug.
+
+| Statut HTTP | `code` | Cause |
+| --- | --- | --- |
+| `401` | `unauthorized` | Clé absente, inconnue ou révoquée ; clé envoyée sans `Bearer` ; clé du site sur une route qui demande une clé personnelle. La réponse porte l'en-tête `WWW-Authenticate: Bearer`. |
+| `402` | `subscription_required` | L'abonnement de l'établissement est terminé. |
+| `403` | `forbidden` | La personne de la clé n'a pas le droit voulu, ou n'a plus accès à l'établissement. |
+| `403` | `insufficient_scope` | Le niveau de la clé ne permet pas cette action. |
+| `404` | `not_found` | Le slug ne désigne pas l'établissement de la clé. |
+
+```json 401
+{
+  "code": "unauthorized",
+  "message": "Missing or invalid API key"
+}
+```
+
+```json 403
+{
+  "code": "insufficient_scope",
+  "message": "This API key does not have the level this action requires"
+}
+```
+
+La forme de ces réponses et les autres codes sont sur la page [Erreurs](/api/errors).
+
+### Abonnement terminé : `402`
+
+À la fin de l'abonnement de l'établissement, les routes qui agissent pour une personne ferment aussitôt ; la fiche, les horaires et les menus restent ouverts 15 jours, pour que le site du restaurant reste en ligne, puis ferment à leur tour ; l'assistant garde 15 jours de lecture. Une route fermée répond `402` `subscription_required`, lectures comprises.
+
+```json 402
+{
+  "code": "subscription_required",
+  "message": "Subscription required"
+}
+```
+
+## Étapes suivantes
+
+<CardGroup cols={2}>
+  <Card title="Erreurs" icon="triangle-exclamation" href="/api/errors">
+    La forme d'une erreur et les codes communs.
+  </Card>
+  <Card title="Quotas" icon="gauge-high" href="/api/rate-limits">
+    60 requêtes par minute et par clé.
+  </Card>
+</CardGroup>

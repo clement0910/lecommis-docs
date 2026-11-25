@@ -1,0 +1,243 @@
+---
+title: "Créer des publications"
+description: "Créer un brouillon, programmer ou publier tout de suite, sur un ou plusieurs comptes connectés, en une requête."
+---
+
+Une seule route crée les publications : [`POST …/posts`](/api-reference/posts/create-post). Elle crée **une publication par compte connecté** choisi, toutes reliées par le même `composition_uid` (voir [Publications et statuts](/api/posts/overview)).
+
+<Info>
+  **Clé et niveau.** Une clé personnelle, de niveau `draft` pour `mode: draft`, de niveau `write` pour `mode: schedule` et `mode: publish`. La création demande le droit « Créer une publication ». Voir [Clés et niveaux](/api/authentication).
+</Info>
+
+## Exemple
+
+Programmer le plat du jour sur Facebook (compte `12`) et Instagram (compte `13`), avec une image, et un texte à part pour Instagram :
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mode": "schedule",
+    "content": "Le plat du jour est arrivé !",
+    "scheduled_at": "2026-11-17T11:00:00+01:00",
+    "external_profile_ids": [12, 13],
+    "media": [{ "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e" }],
+    "channels": [
+      {
+        "external_profile_id": 13,
+        "content": "Le plat du jour, version Instagram",
+        "settings": { "alt_text": "Assiette de saison" }
+      }
+    ]
+  }'
+```
+
+```js JavaScript
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    mode: "schedule",
+    content: "Le plat du jour est arrivé !",
+    scheduled_at: "2026-11-17T11:00:00+01:00",
+    external_profile_ids: [12, 13],
+    media: [{ id: mediaId }],
+    channels: [
+      {
+        external_profile_id: 13,
+        content: "Le plat du jour, version Instagram",
+        settings: { alt_text: "Assiette de saison" },
+      },
+    ],
+  }),
+});
+const { composition_uid, posts } = await res.json();
+```
+
+</CodeGroup>
+
+La réponse `201` rend le `composition_uid` et une publication par compte. Ici, la première des deux :
+
+```json Réponse 201 (abrégée)
+{
+  "composition_uid": "3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10",
+  "posts": [
+    {
+      "id": 41,
+      "composition_uid": "3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10",
+      "status": "scheduled",
+      "platform": "facebook",
+      "post_type": "post",
+      "media_type": "image",
+      "content": "Le plat du jour est arrivé !",
+      "scheduled_at": "2026-11-17T11:00:00+01:00",
+      "published_at": null,
+      "external_uid": null,
+      "permalink_url": null,
+      "external_profile": { "id": 12, "platform": "facebook", "name": "Au Bistrot" },
+      "media": [
+        {
+          "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e",
+          "url": "https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663",
+          "content_type": "image/jpeg"
+        }
+      ],
+      "settings": {},
+      "blockers": [],
+      "error_message": null,
+      "created_at": "2026-11-14T09:30:00+01:00",
+      "updated_at": "2026-11-14T09:30:00+01:00"
+    }
+  ]
+}
+```
+
+La liste complète des champs est dans l'[API Reference](/api-reference/posts/create-post). L'`id` d'une image vient de [Médias](/api/media).
+
+## Choisir le mode
+
+Le champ `mode` est obligatoire. Il dit ce que deviennent les publications créées.
+
+| `mode` | Ce qu'il fait | `scheduled_at` | Niveau de clé |
+| --- | --- | --- | --- |
+| `draft` | Enregistre un brouillon, qui peut rester incomplet. | facultatif | `draft` ou `write` |
+| `schedule` | Programme les publications au créneau donné. | obligatoire | `write` |
+| `publish` | Fait partir les publications maintenant. | refusé | `write` |
+
+`scheduled_at` est une date ISO 8601 **avec son fuseau** (`+01:00` ou `Z`), et **à venir**. Une date sans fuseau, ou passée, est refusée dans tous les modes, brouillon compris.
+
+### En `publish`, relisez ensuite
+
+En `publish`, la réponse arrive avant l'envoi : les publications rendues sont `scheduled`. Pour connaître le statut final, relisez chaque publication par [`GET …/posts/{id}`](/api-reference/posts/get-post), ou le groupe par `GET …/posts?composition_uid=…`.
+
+## Choisir les comptes
+
+`external_profile_ids` liste les comptes de destination, par leur `id` lu sur [`GET …/external_profiles`](/api/accounts). Ce sont des entiers. Une publication est créée par compte.
+
+En `schedule` et en `publish`, chaque compte doit être en état `ok`. Un brouillon accepte un compte à reconnecter.
+
+## Personnaliser un compte avec `channels`
+
+Le texte, la date, les médias et `is_ai_generated` donnés au premier niveau valent pour tous les comptes. `channels` change ce qui diffère pour **un** compte : une entrée par compte à personnaliser, désigné par son `external_profile_id`.
+
+| Champ d'une entrée | Ce qu'il change |
+| --- | --- |
+| `content` | Le texte de ce compte. |
+| `scheduled_at` | Le créneau de ce compte. |
+| `media` | Les médias de ce compte, à la place des médias communs. |
+| `post_type` | Le type de publication. `post` quand il manque. |
+| `settings` | Les [réglages de la plateforme](/api/posts/settings) de ce compte. |
+
+Un champ absent garde la valeur commune. Un champ présent la remplace, même vide. Deux exceptions : pour `scheduled_at` et `media`, `null` garde la valeur commune.
+
+```json
+"channels": [
+  { "external_profile_id": 13, "post_type": "story" },
+  { "external_profile_id": 12, "scheduled_at": "2026-11-17T18:00:00+01:00" }
+]
+```
+
+L'`external_profile_id` d'une entrée doit figurer dans `external_profile_ids`.
+
+<Note>
+  À la création, les réglages passent toujours par `channels` : ils dépendent de la plateforme du compte. Il n'y a pas de `settings` au premier niveau.
+</Note>
+
+### Ce que chaque plateforme accepte
+
+| Plateforme | `post_type` pour une image | Texte, au plus | Images d'un `post`, au plus |
+| --- | --- | --- | --- |
+| Facebook | `post`, `story` | 63 206 caractères | 10 |
+| Instagram | `post`, `story` | 2 200 caractères | 10 |
+| Google | `post` | 1 500 caractères | 1 |
+| TikTok | `post` | 2 200 caractères | 35 |
+
+- Une `story` porte une seule image.
+- Sur Instagram et TikTok, un `post` demande au moins une image.
+- Sur Google, le texte est obligatoire.
+
+Les reels, qui portent une vidéo, sont décrits dans l'[API Reference](/api-reference/posts/create-post).
+
+Ces exigences sont des règles de publication : en `schedule` et en `publish`, elles refusent la création ; sur un brouillon, elles apparaissent dans `blockers`. Les exigences sur les images elles-mêmes (format, proportions) sont dans [Médias](/api/media).
+
+## Les refus
+
+### Un refus n'écrit rien
+
+En `schedule` et en `publish`, tout est vérifié avant d'écrire : le corps, puis les règles de publication de chaque compte. Un refus (`422`) ne crée **aucune** publication, sur aucun compte. Corrigez la demande et renvoyez-la entière.
+
+En `draft`, les règles de publication ne bloquent pas la création : un brouillon peut rester incomplet, et ce qui l'empêcherait de partir est listé dans son champ `blockers`. Le corps, lui, est vérifié de la même façon, et un refus ne crée rien non plus.
+
+### Les deux formes d'un refus
+
+Une création refusée répond `422`, avec l'un de deux codes. La forme d'une erreur, et l'exemple complet de `validation_failed`, sont dans [Erreurs](/api/errors).
+
+**`invalid_parameter`** : le corps est mal formé. `field` donne le champ en cause.
+
+| `field` | Cause |
+| --- | --- |
+| `mode` | `mode` absent ou inconnu. |
+| `scheduled_at`, `channels[0].scheduled_at` | Date illisible, sans fuseau ou passée, ou donnée avec `mode: publish`. |
+| `external_profile_ids` | Pas une liste d'entiers. |
+| `channels[0].external_profile_id` | Le compte de l'entrée ne figure pas dans `external_profile_ids`. |
+| `media`, `media[0].id` | Pas une liste d'objets, ou un `id` qui n'est pas celui d'une image de l'établissement. |
+
+```json Réponse 422
+{
+  "code": "invalid_parameter",
+  "message": "mode must be one of: draft, schedule, publish",
+  "field": "mode"
+}
+```
+
+**`validation_failed`** : le corps est bien formé, mais les règles de publication refusent. `errors` liste chaque refus, et `external_profile_id`, quand il est présent, dit quel compte est concerné. Les refus les plus courants à la création :
+
+| `errors[].code` | Cause |
+| --- | --- |
+| `blank` | `scheduled_at` manque en `mode: schedule`. |
+| `no_profile` | `external_profile_ids` est vide. |
+| `unknown_profile` | Un compte est inconnu de l'établissement, ou n'est plus actif. |
+| `channels_unavailable` | Un compte doit être reconnecté dans Le Commis (`schedule` et `publish` seulement). |
+| `too_long_for_platform` | Le texte dépasse la limite de la plateforme. |
+| `required_for_platform` | Le texte manque, sur une plateforme qui l'exige (Google). |
+| `unsupported_by_platform` | La plateforme n'accepte pas ce contenu pour ce type de publication, par exemple un `post` Instagram sans image. |
+
+Les refus qui portent sur les images sont dans [Médias](/api/media#les-refus), ceux des réglages dans [Réglages par plateforme](/api/posts/settings). La liste des `errors[].code` peut s'allonger : prévoyez un cas par défaut.
+
+<Warning>
+  **Un champ inconnu est ignoré, sans erreur.** Un nom mal écrit (`scheduled_for` au lieu de `scheduled_at`) ne produit pas de refus. En `schedule`, la date manquante est tout de même refusée ; en `draft`, le brouillon est créé sans elle. Relisez la réponse pour vérifier ce qui a été enregistré.
+</Warning>
+
+## Le `201` montre l'état réel
+
+La réponse rend chaque publication telle qu'elle est enregistrée. Lisez le `status` de chacune plutôt que de le déduire du `mode` envoyé.
+
+`blockers` liste ce que les règles de publication refusent encore. Une liste vide ne promet pas que la publication réussira : la plateforme peut encore refuser au moment de l'envoi.
+
+## Rejouer une création coupée
+
+Renvoyer la même demande crée un second groupe de publications.
+
+Si la connexion coupe avant la réponse, vous ne savez pas si les publications existent. Avant de renvoyer la demande, relisez la liste par [`GET …/posts`](/api-reference/posts/list-posts), filtrée par compte (`external_profile_id`) et par jour (`from`, `to`), ou par `status=draft` pour un brouillon sans date, et cherchez votre texte. Ne renvoyez la création que si elle n'y est pas.
+
+```bash
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts?external_profile_id=12&from=2026-11-17&to=2026-11-17" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+## Étapes suivantes
+
+<CardGroup cols={2}>
+  <Card title="Modifier, programmer, publier" icon="arrows-spin" href="/api/posts/lifecycle">
+    Agir sur une publication créée, et réagir à un refus.
+  </Card>
+  <Card title="Réglages par plateforme" icon="sliders" href="/api/posts/settings">
+    Les réglages d'Instagram, de Google et de TikTok, à passer dans `channels`.
+  </Card>
+</CardGroup>

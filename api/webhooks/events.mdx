@@ -1,0 +1,73 @@
+---
+title: "Événements"
+description: "Les événements envoyés par le webhook, le corps de chaque requête et la route à relire pour chaque ressource."
+---
+
+Le webhook envoie deux événements : `establishment.content_updated` quand un contenu change, et `establishment.webhook_test` quand le gérant clique sur **Envoyer un test**. Les deux ont le même corps, les mêmes [en-têtes et la même signature](/api/webhooks/signature).
+
+## `establishment.content_updated`
+
+Le Commis l'envoie quand la fiche, les horaires, un menu diffusé sur le web ou la Carte unifiée change.
+
+```json Corps de la requête
+{
+  "delivery_id": "lc_dlv_8f14e45fceea167a5a36dedd4bea2543",
+  "type": "establishment.content_updated",
+  "created_at": "2026-11-17T10:00:00+01:00",
+  "data": {
+    "establishment_slug": "au-bistrot",
+    "content_revision": 67,
+    "changed_resources": ["business_hours", "menus"]
+  }
+}
+```
+
+| Champ | Contenu |
+| --- | --- |
+| `delivery_id` | L'identifiant de la livraison : `lc_dlv_` suivi de 32 caractères. C'est la valeur de l'en-tête `X-LeCommis-Delivery`. Il reste le même à chaque nouvelle tentative : il sert à [dédupliquer](/api/webhooks/delivery). |
+| `type` | Le type d'événement. |
+| `created_at` | La date du premier changement de cette livraison, en ISO 8601 avec le décalage horaire. |
+| `data.establishment_slug` | Le slug de l'établissement, à reprendre dans les routes à relire. |
+| `data.content_revision` | La valeur de `content_revision` après le dernier changement de cette livraison. Elle vaut pour tout l'établissement et pour toutes les langues : voir [Fiche et horaires](/api/establishment). |
+| `data.changed_resources` | Les ressources qui ont changé, sans doublon. Plusieurs changements rapprochés partent dans la même livraison : la liste peut donc contenir plusieurs valeurs. |
+
+## Quelle route relire
+
+| Valeur de `changed_resources` | Ce qui a changé | Route à relire |
+| --- | --- | --- |
+| `profile` | La fiche : description, description courte, catégorie publique ou site web | [`GET /api/v1/establishments/{slug}`](/api-reference/establishment/get-establishment) |
+| `business_hours` | Les horaires habituels | [`GET /api/v1/establishments/{slug}/hours`](/api-reference/hours/get-hours) |
+| `special_hours` | Les horaires exceptionnels, ajoutés ou supprimés | [`GET /api/v1/establishments/{slug}/hours`](/api-reference/hours/get-hours) |
+| `menus` | Les menus diffusés sur le web | [`GET /api/v1/establishments/{slug}/menus`](/api-reference/menus/list-menus), puis le [détail d'un menu](/api-reference/menus/get-menu) si votre site l'affiche |
+| `master_menu` | La Carte unifiée, un fichier téléversé (PDF ou image), ajoutée, remplacée ou supprimée | [`GET /api/v1/establishments/{slug}/menus`](/api-reference/menus/list-menus), champ `master_menu_url` |
+
+Relisez les routes avec la clé du site. Les ressources sont décrites dans [Fiche et horaires](/api/establishment) et [Menus](/api/menus/overview).
+
+<Tip>
+  Votre serveur peut aussi ignorer le détail de `changed_resources` : il compare `content_revision` à la dernière valeur qu'il garde et relit ce dont il a besoin quand elle a augmenté. Le guide [Tenir un site à jour](/guides/keep-site-updated) suit cette méthode.
+</Tip>
+
+Répondez `2xx` à un `type` que votre serveur ne traite pas, et ignorez une valeur de `changed_resources` qu'il ne connaît pas.
+
+## Événement de test
+
+Le bouton **Envoyer un test** de la carte **Webhook sortant** envoie un événement `establishment.webhook_test` à votre adresse de réception. Il porte les mêmes en-têtes et la même signature qu'un vrai changement : il vérifie votre récepteur de bout en bout.
+
+```json Corps de la requête
+{
+  "delivery_id": "lc_dlv_c9f0f895fb98ab9159f51fd0297e236d",
+  "type": "establishment.webhook_test",
+  "created_at": "2026-11-17T10:05:00+01:00",
+  "data": {
+    "establishment_slug": "au-bistrot",
+    "content_revision": 67,
+    "changed_resources": []
+  }
+}
+```
+
+- `changed_resources` est vide et `content_revision` garde sa valeur du moment : votre serveur n'a rien à relire. Répondez `2xx`.
+- Le test part tout de suite, une seule fois. Il n'a pas de nouvelle tentative et ne déclenche pas de notification d'échec.
+- Le résultat s'affiche sur l'écran : « Webhook de test livré avec succès. », ou la raison de l'échec, par exemple « Le serveur distant a répondu avec le statut HTTP 401 ».
+- Le test part aussi quand le webhook est désactivé.
+- Il apparaît dans **Dernières livraisons** sous le nom « Test de webhook ».

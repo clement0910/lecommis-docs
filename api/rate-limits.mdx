@@ -1,0 +1,95 @@
+---
+title: "Quotas"
+description: "Les quotas de requêtes de l'API Le Commis et des liens vers les fichiers du menu, la réponse 429 et la façon de réessayer."
+---
+
+L'API Le Commis limite le nombre de requêtes par clé et par adresse IP. Tous les quotas sont dans le tableau ci-dessous.
+
+## Les quotas
+
+| Surface | Limite | Compté |
+| --- | --- | --- |
+| API (`/api/v1/…`) | 60 requêtes par minute | par clé |
+| API (`/api/v1/…`) | 300 requêtes par minute | par adresse IP |
+| Envoi d'une image ([`POST …/media`](/api-reference/media/upload-media)) | 100 envois par heure | par clé |
+| [Liens vers les fichiers du menu](/api/menus/file-links) (`/r/…`) | 500 requêtes par heure | par adresse IP |
+
+Les quotas de 60 et 300 requêtes par minute se cumulent : une requête doit passer le quota de sa clé **et** celui de son adresse IP. Ils sont comptés avant la vérification de la clé : une requête refusée en `401` compte aussi.
+
+Le quota par adresse IP est plus large que le quota par clé : plusieurs établissements peuvent passer par le serveur d'un même intégrateur, chacun avec sa clé.
+
+Un envoi d'image compte à la fois dans les 60 requêtes par minute de la clé et dans ses 100 envois par heure.
+
+<Note>
+  L'assistant branché avec une clé personnelle passe par les mêmes compteurs que l'API. Une clé utilisée à la fois par votre outil et par un assistant partage ses 60 requêtes par minute.
+</Note>
+
+## Dépassement : `429`
+
+Au-delà d'un quota, la requête est refusée en `429`. Sur l'API, le corps est le suivant :
+
+```json 429
+{
+  "code": "rate_limited",
+  "message": "Rate limit exceeded"
+}
+```
+
+Le corps ne dit pas quel quota est atteint : appliquez la même conduite dans tous les cas. Une requête refusée en `429` n'a rien fait : vous pouvez la renvoyer telle quelle.
+
+### Comptez de votre côté
+
+L'API ne renvoie aucun en-tête de quota (`X-RateLimit-Limit`, `X-RateLimit-Remaining`, `Retry-After`…). Pour rester sous les quotas, comptez vos requêtes par clé dans votre outil, et basez votre logique sur la réception d'un `429`.
+
+## Réessayer avec un délai croissant
+
+Après un `429`, attendez avant de réessayer, avec un délai qui double à chaque essai et un peu de hasard, pour que vos tâches ne repartent pas toutes en même temps. Les quotas de 60 et 300 requêtes se comptent sur une minute.
+
+<CodeGroup>
+```js JavaScript
+const maxRetries = 5;
+
+async function callWithBackoff(url, options) {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetch(url, options);
+
+    if (res.status !== 429) {
+      return res;
+    }
+
+    if (attempt === maxRetries) {
+      throw new Error("Quota de requêtes dépassé");
+    }
+
+    // 1 s, 2 s, 4 s, 8 s, 16 s, plus jusqu'à 1 s de hasard
+    const delay = 2 ** attempt * 1000 + Math.random() * 1000;
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+```
+
+```bash curl
+# Réessaie jusqu'à 5 fois, en doublant l'attente à chaque 429
+delay=1
+for attempt in 1 2 3 4 5 6; do
+  status=$(curl -s -o response.json -w "%{http_code}" \
+    https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+    -H "Authorization: Bearer $LECOMMIS_API_KEY")
+  [ "$status" != "429" ] && break
+  sleep $delay
+  delay=$((delay * 2))
+done
+```
+</CodeGroup>
+
+## Relire une publication en cours d'envoi
+
+Une publication qui rend le statut `publishing` se relit plus tard, avec [`GET …/posts/{id}`](/api-reference/posts/get-post), pour connaître son statut final. Chaque relecture compte dans les 60 requêtes par minute de la clé. Espacez les relectures avec un délai croissant, comme ci-dessus, plutôt qu'à intervalle court et fixe, et arrêtez-vous dès que le statut n'est plus `publishing`.
+
+Les statuts sont décrits dans [Publications et statuts](/api/posts/overview).
+
+## Les liens vers les fichiers du menu
+
+Les liens `/r/…` se collent dans une page web : chaque visiteur qui les suit compte dans les 500 requêtes par heure de son adresse IP. Pour un trafic public important, laissez le navigateur ou un CDN mettre le fichier en cache plutôt que de suivre le lien à chaque affichage.
+
+Pour relire l'API moins souvent, gardez son contenu en cache et attendez le signal d'un webhook : voir [Tenir un site à jour](/guides/keep-site-updated).

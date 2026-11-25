@@ -1,0 +1,72 @@
+---
+title: "Liens vers les fichiers du menu"
+description: "Deux liens stables, sans clé, qui mènent à l'image ou au PDF d'un menu et à la Carte unifiée. À coller dans un <img> ou un <a>."
+---
+
+Ces liens s'utilisent **sans clé**. Ils mènent directement au fichier d'un menu, image ou PDF, et se collent tels quels dans une page, un bouton ou un QR code.
+
+Chaque lien répond par une redirection `302` vers le fichier du moment. Le navigateur la suit seul. Quand l'établissement publie une nouvelle version du menu, le même lien mène au nouveau fichier : vous n'avez rien à changer.
+
+## Les deux liens
+
+| Lien | Il mène à |
+| --- | --- |
+| `https://app.lecommis.fr/r/menus?establishment={slug}&menu_type={menu_type_slug}&locale={fr\|en}` | Le fichier du menu courant d'un type de menu, dans une langue. |
+| `https://app.lecommis.fr/r/master_menu?establishment={slug}` | Le fichier de la Carte unifiée. |
+
+`establishment` est le `slug` de l'établissement (`au-bistrot`). `menu_type` est le `slug` du type de menu (`menu-du-midi`), lu dans la [liste des menus](/api-reference/menus/list-menus). Dans Le Commis, la carte d'aperçu de chaque menu donne aussi son lien, sous **Lien de redirection**, dans l'onglet de partage. Ce lien n'a pas de `locale` : il sert le français.
+
+<CodeGroup>
+
+```html Image du menu
+<img
+  src="https://app.lecommis.fr/r/menus?establishment=au-bistrot&menu_type=menu-du-midi&locale=fr"
+  alt="Menu du midi"
+/>
+```
+
+```html Lien vers la Carte unifiée
+<a
+  href="https://app.lecommis.fr/r/master_menu?establishment=au-bistrot"
+  target="_blank"
+  rel="noopener"
+>
+  Voir la carte
+</a>
+```
+
+</CodeGroup>
+
+Collez le lien `/r/…`, jamais l'adresse du fichier vers laquelle il redirige : elle change à chaque nouvelle version.
+
+## Le fichier d'un menu : `/r/menus`
+
+Le lien mène au fichier du **menu courant** : la version la plus récente dont la date est arrivée (voir [Menus](/api/menus/overview)). Quand le menu compte plusieurs pages, le lien mène à la première. Pour afficher toutes les pages, lisez les adresses de `assets[].urls` dans l'API.
+
+### Conditions
+
+Le lien répond `302` quand tout ceci est vrai :
+
+1. **Le réglage « Redirection des menus » est activé.** Il est désactivé au départ. Dans Le Commis, ouvrez **Menus**, cliquez sur le bouton **Redirection** (l'icône de lien), puis activez **Activer la redirection des menus**. Ce réglage demande le droit « Gestion complète de l'établissement », celui du gérant.
+2. **Le type de menu est servi sur le web** : actif, dans sa dernière version, et diffusé sur le canal **Site Web**.
+3. **Un fichier existe dans la langue demandée** : le menu courant a un fichier web qui couvre la `locale` du lien.
+
+Sinon, le lien répond `404`, avec le texte brut `Menu non disponible`.
+
+### Langue
+
+`locale` vaut `fr` ou `en`. Absente ou inconnue, elle vaut `fr`.
+
+Le lien sert un fichier qui couvre exactement cette langue : un fichier `fr_en` couvre les deux. Il ne se replie jamais sur une autre langue. Un menu peut donc répondre en `fr` et donner `404` en `en`. Avant d'afficher un lien `locale=en`, vérifiez dans l'API qu'un fichier du menu porte `language_scope` `en` ou `fr_en`. La règle complète est sur [Langues](/api/languages).
+
+## La Carte unifiée : `/r/master_menu`
+
+La Carte unifiée est un fichier, PDF ou image, que l'établissement téléverse dans Le Commis pour présenter toute sa carte en un document. Le lien mène à ce fichier.
+
+Il fonctionne tant qu'une Carte unifiée est importée, quel que soit le réglage « Redirection des menus ». Sans Carte unifiée, il répond `404` (`Menu non disponible`). Dans Le Commis, le lien prêt à copier est dans la fenêtre **Redirection des menus**, sous **Lien de la carte unifiée**.
+
+## Établissement et quota
+
+Les deux liens répondent aussi `404` quand le `slug` ne désigne pas un établissement actif dont l'abonnement est en cours ou dans sa période de grâce.
+
+Ils sont soumis à un quota par adresse IP, décrit sur [Quotas](/api/rate-limits).

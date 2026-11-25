@@ -1,0 +1,91 @@
+---
+title: "Fonctionnement"
+description: "Le Commis prévient votre serveur quand le contenu d'un établissement change. Votre serveur relit alors l'API."
+---
+
+Un webhook prévient votre serveur quand le contenu d'un établissement change dans Le Commis : la fiche, les horaires, les menus diffusés sur le web ou la Carte unifiée. Votre serveur n'a plus à interroger l'API à intervalles réguliers.
+
+## Un signal, pas le contenu
+
+Le webhook ne transporte ni la fiche, ni les horaires, ni les menus. Il dit quelles ressources ont changé (`changed_resources`) et donne la nouvelle valeur de `content_revision`. Votre serveur relit ensuite l'API pour obtenir le contenu à jour. Le corps de chaque requête est décrit dans [Événements](/api/webhooks/events).
+
+## Le flux
+
+<Steps>
+  <Step title="Un contenu change">
+    Le gérant ou son équipe modifie la fiche, les horaires, un menu diffusé sur le web ou la Carte unifiée. La valeur de `content_revision` de l'établissement augmente.
+  </Step>
+  <Step title="Le Commis envoie une requête signée">
+    30 secondes plus tard, Le Commis envoie un `POST` à votre adresse de réception. Les changements faits pendant ces 30 secondes partent dans la même requête : voir [Livraison et nouvelles tentatives](/api/webhooks/delivery).
+  </Step>
+  <Step title="Votre serveur vérifie, puis répond 2xx">
+    Il [vérifie la signature](/api/webhooks/signature), puis répond un code `2xx` tout de suite. Le reste du travail se fait après la réponse.
+  </Step>
+  <Step title="Votre serveur relit l'API">
+    Avec la clé du site, il relit les routes qui correspondent à `changed_resources`. Les clés sont décrites dans [Clés et niveaux](/api/authentication).
+  </Step>
+  <Step title="Votre site se met à jour">
+    Il purge son cache ou reconstruit les pages concernées.
+  </Step>
+</Steps>
+
+<Tip>
+  Le récepteur complet, avec la signature, la déduplication et l'événement de test, est dans le guide [Tenir un site à jour](/guides/keep-site-updated).
+</Tip>
+
+## Activer le webhook
+
+Le webhook se règle dans Le Commis, sur la page **Clés API et intégration MCP**, dans la carte **Webhook sortant**. Seul le gérant (rôle Gérant) voit cette carte. Un établissement a un seul webhook.
+
+<Steps>
+  <Step title="Ouvrir la page des clés">
+    Dans le menu, ouvrez **Établissement**. Sur la page **Profil de l'établissement**, la carte **Clés API et intégration MCP** mène à la page des clés : cliquez sur **Accéder**. La carte **Webhook sortant** est en bas de la page.
+  </Step>
+  <Step title="Saisir l'adresse de réception">
+    Dans **URL de notification**, saisissez l'adresse de votre serveur, par exemple `https://mon-site.fr/webhooks/lecommis`, puis cliquez sur **Activer le webhook**.
+  </Step>
+  <Step title="Copier le secret de signature">
+    La carte affiche le **Secret de signature** (`lc_whsec_…`). Cliquez sur **Copier** et rangez-le dans les secrets de votre serveur. Voir [Vérifier la signature](/api/webhooks/signature).
+  </Step>
+  <Step title="Envoyer un test">
+    Cliquez sur **Envoyer un test** pour vérifier votre récepteur de bout en bout. Voir [Événements](/api/webhooks/events).
+  </Step>
+</Steps>
+
+Le webhook ne dépend d'aucune clé : révoquer une clé ne l'arrête pas. Votre serveur a en revanche besoin de la clé du site pour relire l'API.
+
+## L'adresse de réception
+
+- **HTTPS obligatoire.** Une adresse en `http://` est refusée.
+- **Une adresse publique.** Le Commis n'envoie rien vers une adresse privée ou interne.
+- **Pas de redirection.** Le Commis ne suit pas une réponse `3xx` : donnez l'adresse finale.
+- **Des délais courts.** 3 secondes pour ouvrir la connexion, 5 secondes pour envoyer la requête, 5 secondes pour lire la réponse. Au-delà, la tentative échoue et Le Commis réessaie : voir [Livraison et nouvelles tentatives](/api/webhooks/delivery).
+
+## Désactiver, réactiver, supprimer
+
+Les boutons sont en bas de la carte **Webhook sortant**.
+
+| Bouton | Effet |
+| --- | --- |
+| **Désactiver** | Le Commis n'envoie plus rien. Les requêtes qui attendaient leur envoi ou une nouvelle tentative sont annulées. |
+| **Réactiver** | Les envois reprennent au changement suivant. Les changements faits pendant la désactivation ne sont pas envoyés : comparez `content_revision` à la valeur que vous gardez, et relisez l'API si elle a augmenté. |
+| **Supprimer** | Le webhook, son secret et l'historique de ses livraisons sont supprimés. |
+
+Pour changer d'adresse de réception, supprimez le webhook puis activez-en un nouveau avec la nouvelle adresse. Le nouveau webhook reçoit un nouveau secret.
+
+## Pour aller plus loin
+
+<CardGroup cols={2}>
+  <Card title="Événements" icon="list" href="/api/webhooks/events">
+    Le corps de chaque requête et la route à relire pour chaque ressource.
+  </Card>
+  <Card title="Vérifier la signature" icon="shield-check" href="/api/webhooks/signature">
+    Les en-têtes reçus, le secret et le calcul de la signature.
+  </Card>
+  <Card title="Livraison et nouvelles tentatives" icon="rotate" href="/api/webhooks/delivery">
+    Les délais, les réponses réessayées et qui est prévenu d'un échec.
+  </Card>
+  <Card title="Tenir un site à jour" icon="code" href="/guides/keep-site-updated">
+    Le récepteur complet, du webhook à la mise à jour du site.
+  </Card>
+</CardGroup>

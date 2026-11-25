@@ -1,0 +1,122 @@
+---
+title: "Comptes connectés"
+description: "Lister les comptes sur lesquels publier, lire leur état, et les options de publication d'un compte TikTok."
+---
+
+Une publication part vers un **compte connecté** : la page Facebook, le compte Instagram, la fiche Google Business Profile ou le compte TikTok que l'établissement a connecté dans Le Commis. Dans l'API, un compte connecté s'appelle `external_profile` : son `id` est celui que vous passez dans `external_profile_ids` pour [créer des publications](/api/posts/create).
+
+<Info>
+  **Clé et niveau.** Une clé personnelle, de n'importe quel niveau : `read` suffit. Ces routes ne font que lire. La liste demande le droit « Voir l'établissement », les options TikTok le droit « Créer une publication ». Voir [Clés et niveaux](/api/authentication).
+</Info>
+
+## Lister les comptes
+
+[`GET …/external_profiles`](/api-reference/external-profiles/list-external-profiles) rend le compte sélectionné sur chaque plateforme, **un par plateforme** au plus. Une plateforme absente de la liste n'a aucun compte sélectionné : le gérant la connecte dans Le Commis, depuis **Établissement**, carte **Comptes connectés & synchronisations**, bouton **Gérer les connexions**.
+
+<CodeGroup>
+
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles", {
+  headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+});
+const { external_profiles } = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "external_profiles": [
+    {
+      "id": 12,
+      "platform": "facebook",
+      "asset_type": "facebook_page",
+      "name": "Au Bistrot",
+      "username": "aubistrot",
+      "url": "https://www.facebook.com/aubistrot",
+      "picture_url": "https://scontent.xx.fbcdn.net/v/t39.30808-1/avatar.jpg",
+      "state": "ok"
+    }
+  ]
+}
+```
+
+`picture_url` est l'adresse que la plateforme a donnée : elle peut expirer. Ne la gardez pas. Les autres champs sont décrits dans l'[API Reference](/api-reference/external-profiles/list-external-profiles).
+
+## L'état d'un compte
+
+`state` dit si une publication peut partir vers ce compte.
+
+| `state` | Ce qu'il veut dire |
+| --- | --- |
+| `ok` | Une publication peut partir. |
+| `needs_reauth` | La connexion doit être renouvelée dans Le Commis. Rien ne peut partir vers ce compte : programmer et publier sont refusés. Un brouillon peut encore être créé. |
+| `disconnected` | La connexion à la plateforme a été coupée dans Le Commis. |
+| `inactive` | Le compte n'est plus celui sélectionné pour cette plateforme. |
+
+La liste ne rend que les comptes sélectionnés : vous y lirez `ok` ou `needs_reauth`. Prévoyez tout de même les deux autres valeurs dans votre code.
+
+Lisez `state` avant de programmer ou de publier, et après une publication en échec (voir « Après un échec » dans [Modifier, programmer, publier](/api/posts/lifecycle#après-un-échec)). Un compte se reconnecte dans Le Commis, par une personne de l'établissement : affichez-lui le nom du compte et invitez-la à le reconnecter.
+
+<Warning>
+  **Un accès retiré directement chez Meta ne change pas `state`.** Si l'accès de Le Commis est révoqué depuis Facebook ou Instagram, hors de Le Commis, `state` peut rester `ok`. La publication échoue alors au moment de l'envoi : elle passe en `failed`, et `error_message` en donne la raison. Après un échec, lisez donc toujours `error_message`, même quand `state` vaut `ok`.
+</Warning>
+
+## Les options de publication TikTok
+
+TikTok donne, pour chaque compte, les options que le créateur peut choisir : les visibilités offertes, et les interactions qu'il a fermées. [`GET …/external_profiles/{id}/publishing_options`](/api-reference/external-profiles/get-publishing-options) les rend, lues chez TikTok à chaque appel.
+
+Lire ces options avant de publier sur TikTok n'est pas obligatoire, mais c'est recommandé : elles disent quelles valeurs le compte accepte, et TikTok demande de les proposer telles quelles à la personne qui publie.
+
+<CodeGroup>
+
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles/14/publishing_options" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot/external_profiles/14/publishing_options",
+  { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } },
+);
+const options = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "creator_nickname": "Au Bistrot",
+  "creator_username": "aubistrot",
+  "creator_avatar_url": "https://p16-sign.tiktokcdn.com/avatar.jpeg",
+  "privacy_level_options": ["PUBLIC_TO_EVERYONE", "MUTUAL_FOLLOW_FRIENDS", "SELF_ONLY"],
+  "comment_disabled": false,
+  "duet_disabled": false,
+  "stitch_disabled": false,
+  "max_video_post_duration_sec": 600
+}
+```
+
+Deux champs servent avant de publier une image :
+
+- **`privacy_level_options`** donne les seules valeurs admises pour le réglage `privacy_level` sur ce compte. Une autre valeur est refusée au moment de la publication, avec le code `privacy_level_option_mismatch`, et la publication passe en `failed`.
+- **`comment_disabled`** : le compte a fermé les commentaires. Le réglage `disable_comment` ne peut pas les rouvrir.
+
+Les réglages TikTok eux-mêmes sont décrits dans [Réglages par plateforme](/api/posts/settings#tiktok).
+
+### Les réponses d'erreur
+
+| Statut | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `404` | `not_found` | Le compte n'existe pas, n'est pas sélectionné, ou n'est pas un compte TikTok : les autres plateformes n'ont pas de telles options. |
+| `422` | `invalid_profile` | Le compte doit être reconnecté dans Le Commis. |
+| `422` | `platform_error` | TikTok a refusé de rendre les options. |
+| `502` | `platform_unavailable` | TikTok est injoignable. Réessayez plus tard. |
+
+Les erreurs communes à toute l'API (`401`, `402`, `403`, `429`, `500`) sont décrites dans [Erreurs](/api/errors).

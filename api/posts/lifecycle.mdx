@@ -1,0 +1,206 @@
+---
+title: "Modifier, programmer, publier"
+description: "Modifier, programmer, déprogrammer, publier, retirer et supprimer une publication, les refus de chaque action, et que faire après un échec."
+---
+
+Une fois créée, une publication se pilote par six routes, chacune sur **une** publication désignée par son `id`. Ce que chaque statut permet est résumé dans la grille de [Publications et statuts](/api/posts/overview#dans-ce-statut-vous-pouvez).
+
+<Info>
+  **Clé et niveau.** Une clé personnelle de niveau `write` pour les six actions. Le droit Le Commis demandé est donné dans chaque section ; chaque action demande aussi « Voir les publications », sans lequel la publication répond `404`. Voir [Clés et niveaux](/api/authentication).
+</Info>
+
+Chaque refus porte un `code` stable : votre code peut le tester. Les refus communs à toute l'API (`400`, `401`, `402`, `403`, `404`, `429`) sont dans [Erreurs](/api/errors).
+
+## Trois verbes à ne pas confondre
+
+| Verbe | Route | Sur la plateforme | Dans Le Commis |
+| --- | --- | --- | --- |
+| **Déprogrammer** | `DELETE …/posts/{id}/schedule` | Rien : la publication n'y est jamais partie. | Elle redevient un brouillon et garde son créneau. |
+| **Retirer** | `DELETE …/posts/{id}/publication` | La publication en ligne est retirée. | Elle redevient un brouillon, texte et images gardés. |
+| **Supprimer** | `DELETE …/posts/{id}` | Rien, jamais. | Elle disparaît. |
+
+Pour faire disparaître une publication en ligne, retirez-la d'abord, puis supprimez-la.
+
+## Modifier
+
+[`PATCH …/posts/{id}`](/api-reference/posts/update-post) change une publication qui n'est pas partie. Droit : « Modifier une publication ».
+
+Seuls les champs envoyés changent : `content`, `scheduled_at`, `media`, `settings`. Il en faut au moins un.
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "content": "Le plat du jour, version corrigée", "scheduled_at": "2026-11-18T12:00:00+01:00" }'
+```
+
+```js JavaScript
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41", {
+  method: "PATCH",
+  headers: {
+    Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ content: "Le plat du jour, version corrigée", scheduled_at: "2026-11-18T12:00:00+01:00" }),
+});
+const post = await res.json();
+```
+
+</CodeGroup>
+
+- **Une seule publication change.** Les autres publications du même `composition_uid` restent telles quelles : appelez la route sur chacune.
+- **Le créneau.** Une publication programmée, ou en échec, dont le créneau change est programmée au nouveau créneau. Sur un brouillon, le créneau est enregistré mais la publication reste un brouillon : programmez-la ensuite. `scheduled_at: null` est refusé : pour déprogrammer, appelez `DELETE …/schedule`.
+- **Les images.** La liste `media` envoyée remplace celle de la publication ; une liste vide retire toutes les images ; `null` ou absente, elles restent.
+- **Les réglages.** Une clé envoyée remplace la sienne, les autres restent. Voir [Réglages par plateforme](/api/posts/settings#changer-ou-effacer-un-réglage).
+- **Les règles de publication.** Sur une publication programmée ou en échec, la publication modifiée doit rester prête à partir. Un brouillon, lui, peut rester incomplet.
+
+| Statut HTTP | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `422` | `invalid_parameter` | Le corps est mal formé ; `field` dit quel champ. |
+| `422` | `already_published` | La publication est en ligne : elle ne se modifie plus. |
+| `422` | `post_in_progress` | La publication est en cours d'envoi. Attendez la fin, puis relisez-la. |
+| `422` | `not_publishable` | La publication modifiée ne serait plus prête à partir ; `message` dit ce qui manque. |
+| `422` | `published_remotely` | Le créneau change, mais la publication a peut-être déjà été transmise à la plateforme : la renvoyer pourrait créer un doublon. Vérifiez sur la plateforme avant d'agir (voir [Après un échec](#après-un-échec)). |
+
+## Programmer
+
+[`POST …/posts/{id}/schedule`](/api-reference/posts/schedule-post) programme un brouillon ou une publication en échec, ou déplace une publication déjà programmée. Droit : « Créer une publication ».
+
+<CodeGroup>
+
+```bash curl
+curl -X POST "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41/schedule" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "scheduled_at": "2026-11-18T12:00:00+01:00" }'
+```
+
+```js JavaScript
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41/schedule", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ scheduled_at: "2026-11-18T12:00:00+01:00" }),
+});
+const post = await res.json();
+```
+
+</CodeGroup>
+
+Sans `scheduled_at`, la publication est programmée au créneau qu'elle porte déjà. S'il n'y en a pas, ou s'il est passé, la demande est refusée.
+
+| Statut HTTP | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `422` | `invalid_parameter` | Date mal formée, sans fuseau, passée, ou absente sans créneau enregistré. |
+| `422` | `not_schedulable` | La publication est déjà en ligne ou en cours d'envoi. |
+| `422` | `not_publishable` | La publication n'est pas prête à partir ; `message` dit ce qui manque. |
+| `422` | `published_remotely` | La publication a peut-être déjà été transmise à la plateforme. Vérifiez sur la plateforme avant d'agir (voir [Après un échec](#après-un-échec)). |
+
+## Déprogrammer
+
+[`DELETE …/posts/{id}/schedule`](/api-reference/posts/unschedule-post) remet une publication programmée en brouillon. Droit : « Créer une publication ».
+
+```bash
+curl -X DELETE "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41/schedule" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+La publication garde son créneau : `POST …/schedule` sans corps la reprogramme au même moment, s'il n'est pas passé. Sur un brouillon ou une publication en échec, l'appel ne change rien et répond `200`.
+
+| Statut HTTP | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `422` | `already_published` | La publication est en ligne. Pour l'enlever de la plateforme, retirez-la. |
+| `422` | `post_in_progress` | La publication est en cours d'envoi. |
+
+## Publier maintenant
+
+[`POST …/posts/{id}/publication`](/api-reference/posts/publish-post) fait partir un brouillon ou une publication programmée, ou relance une publication en échec. Droit : « Créer une publication ».
+
+```bash
+curl -X POST "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41/publication" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+L'envoi se fait pendant la requête. La réponse `200` rend la publication `published`, ou `publishing` quand la plateforme finit de son côté : relisez-la alors plus tard pour connaître le statut final.
+
+Un refus prend l'une de trois formes :
+
+| Statut HTTP | `code` | La publication |
+| --- | --- | --- |
+| `422`, refusée avant tout envoi | `not_publishable`, `invalid_profile`, `already_published`, `publish_in_progress`, `published_remotely` | reste ce qu'elle était. |
+| `422`, envoi tenté et refusé | `platform_error`, `invalid_profile`, `privacy_level_option_mismatch` (TikTok) | passe en `failed`. |
+| `502`, plateforme injoignable | `platform_unavailable` | a pu partir ou non : relisez-la avant de réessayer. |
+
+- `invalid_profile` regroupe les causes qui tiennent au compte connecté : il est déconnecté, n'est plus actif, ou doit être reconnecté. Le remède est le même : reconnecter le compte dans Le Commis, puis relancer.
+- `platform_error` : la plateforme a refusé. Après une tentative d'envoi, la raison est dans le `error_message` de la publication.
+- `privacy_level_option_mismatch` : TikTok ne propose plus, pour ce compte, la visibilité choisie. Relisez les [options du compte](/api/accounts#les-options-de-publication-tiktok) et choisissez-en une autre.
+- `publish_in_progress` : la publication est déjà en cours d'envoi.
+- `published_remotely` : la publication a peut-être déjà été transmise à la plateforme. Voir [Après un échec](#après-un-échec).
+
+Après un `500`, relisez aussi la publication avant de réessayer.
+
+## Retirer
+
+[`DELETE …/posts/{id}/publication`](/api-reference/posts/unpublish-post) retire une publication en ligne de Facebook ou de Google. Droit : « Supprimer une publication ».
+
+```bash
+curl -X DELETE "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41/publication" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+La publication redevient un brouillon, texte et images gardés : vous pouvez la reprogrammer.
+
+<Warning>
+  **Pour Instagram et TikTok, retirez la publication depuis l'application de la plateforme**, puis rappelez la route : elle remet alors la publication en brouillon. Tant que la publication est en ligne sur Instagram ou TikTok, la route répond `remote_still_online`.
+</Warning>
+
+| Statut HTTP | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `422` | `nothing_to_unpublish` | La publication n'est pas en ligne : il n'y a rien à retirer. |
+| `422` | `post_in_progress` | La publication est en cours d'envoi. |
+| `422` | `remote_copy_unaccounted` | Une copie est peut-être sur la plateforme, sans identifiant pour la retirer d'ici. Vérifiez sur la plateforme, puis supprimez la publication depuis sa page dans Le Commis. |
+| `422` | `remote_still_online` | La publication est encore en ligne sur Instagram ou TikTok : retirez-la depuis l'application, puis rappelez la route. |
+| `422` | `invalid_profile` | Le compte connecté doit être reconnecté dans Le Commis. |
+| `422` | `platform_error` | La plateforme a refusé le retrait. |
+| `502` | `platform_unavailable` | La plateforme est injoignable. Relisez la publication avant de réessayer. |
+
+## Supprimer
+
+[`DELETE …/posts/{id}`](/api-reference/posts/delete-post) supprime une publication dans Le Commis, et répond `204` sans corps. Droit : « Supprimer une publication ».
+
+```bash
+curl -X DELETE "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+La suppression ne touche **jamais** la plateforme : une publication en ligne, ou qui l'est peut-être, est refusée. Une publication programmée est déprogrammée, puis supprimée.
+
+| Statut HTTP | `code` | Ce qu'il veut dire |
+| --- | --- | --- |
+| `422` | `post_in_progress` | La publication est en cours d'envoi. Attendez la fin. |
+| `422` | `not_local` | Une copie est en ligne : retirez-la d'abord par `DELETE …/posts/{id}/publication`. |
+| `422` | `remote_copy_unaccounted` | Une copie est peut-être sur la plateforme, sans identifiant pour la retirer d'ici. Vérifiez sur la plateforme, puis supprimez la publication depuis sa page dans Le Commis. |
+
+## Après un échec
+
+Une publication `failed` porte trois indices. Lisez-les dans cet ordre.
+
+<Steps>
+  <Step title="error_message : la raison, pour une personne">
+    Une phrase **en français**, écrite pour être montrée à quelqu'un, par exemple « Le compte Facebook n'est plus disponible — reconnectez-le puis relancez la publication ». Elle peut changer, et rester vide. Affichez-la, mais ne la lisez pas dans votre code.
+  </Step>
+  <Step title="blockers : ce qui empêche de relancer">
+    Les règles de publication rejouées sur la publication telle qu'elle est. Une liste non vide dit ce qu'il faut corriger avant de relancer, par exemple `channel_disconnected` quand le compte n'est plus utilisable. Une liste vide ne promet pas que la relance réussira.
+  </Step>
+  <Step title="state du compte : faut-il reconnecter ?">
+    Relisez les [comptes connectés](/api/accounts). Un compte `needs_reauth` doit être reconnecté dans Le Commis par une personne de l'établissement.
+  </Step>
+</Steps>
+
+Une fois la cause réglée, relancez par `POST …/posts/{id}/publication` pour publier tout de suite, ou par `POST …/posts/{id}/schedule` pour reprogrammer.
+
+Si la relance répond `published_remotely`, la plateforme a peut-être déjà reçu la publication : la renvoyer pourrait créer un doublon. Vérifiez sur la plateforme, puis supprimez la publication et recréez-la si besoin. Si la suppression répond `not_local`, retirez d'abord la publication ; si elle répond `remote_copy_unaccounted`, supprimez-la depuis sa page dans Le Commis.

@@ -1,0 +1,136 @@
+---
+title: "Menus"
+description: "Lister les menus qu'un établissement diffuse sur le web, et lire le détail d'un menu : sections, plats et fichiers."
+---
+
+Deux routes rendent les menus que le site du restaurant affiche : la liste des menus, et le détail d'un menu avec ses sections et ses plats.
+
+<Info>
+  **Clé et niveau.** La clé du site, ou une clé personnelle de n'importe quel niveau (`read` suffit) dont la personne a le droit « Voir les menus ». Ces deux routes lisent seulement : les menus se créent et se modifient dans Le Commis. Les clés sont décrites sur [Clés et niveaux](/api/authentication).
+</Info>
+
+| Route | Ce qu'elle rend |
+| --- | --- |
+| [`GET …/menus`](/api-reference/menus/list-menus) | Les menus courants diffusés sur le web, et le lien de la Carte unifiée. |
+| [`GET …/menus/{menu_type_slug}`](/api-reference/menus/get-menu) | Le menu courant d'un type de menu, avec ses sections et ses plats. |
+
+Les deux routes acceptent `?locale=fr` ou `?locale=en`, qui filtre les fichiers et, sur le détail, choisit la langue du texte. Tout ce qui dépend de la langue est sur [Langues](/api/languages).
+
+## Les notions
+
+**Type de menu et menu courant.** Un type de menu (« Menu du midi ») a plusieurs versions datées. L'API rend son **menu courant** : la version prête la plus récente dont la date est arrivée. Une version datée de demain apparaît demain. Le `slug` du type de menu (`menu-du-midi`) reste le même d'une version à l'autre. Il suit le nom du type de menu : si l'établissement le renomme, le `slug` change. Pour ne pas dépendre d'un `slug` écrit en dur, partez de la liste.
+
+**Diffusion web.** Un type de menu peut être diffusé sur plusieurs canaux : site web, impression, réseaux sociaux. L'API rend les types de menu actifs qui ont un canal **Site Web**. Le détail d'un autre type de menu répond `404` `not_found`.
+
+**Origine.** `menu_type.source` dit d'où vient le contenu :
+
+| `source` | Le menu | `sections` |
+| --- | --- | --- |
+| `generated` | Composé dans Le Commis, plat par plat. | Les sections et leurs plats. |
+| `uploaded` | Importé en image ou en PDF. | Vide (`[]`) : le contenu est dans les fichiers. |
+
+`menu_type.kind` vaut `menu` (une offre composée) ou `card` (une carte).
+
+**Fichiers.** Chaque menu porte ses fichiers dans `assets`, images ou PDF. Une entrée donne la langue qu'elle couvre (`language_scope` : `fr`, `en` ou `fr_en`) et ses adresses dans `urls`, une par page.
+
+**Carte unifiée.** `master_menu_url` est l'adresse de la Carte unifiée : un fichier, PDF ou image, que l'établissement téléverse pour présenter toute sa carte en un document. Elle vaut `null` quand il n'y en a pas.
+
+## La liste des menus
+
+<CodeGroup>
+
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus?locale=fr" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus?locale=fr",
+  { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } }
+);
+const { content_revision, master_menu_url, menus } = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "content_revision": 67,
+  "master_menu_url": "https://assets.lecommis.fr/vz1razg4p19vi9og679k3qrkkl1d",
+  "menus": [
+    {
+      "menu_type": { "slug": "menu-du-midi", "name": "Menu du midi", "kind": "menu", "source": "generated" },
+      "reference_date": "2026-06-13",
+      "assets": [
+        { "language_scope": "fr", "urls": ["https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663"] }
+      ]
+    }
+  ]
+}
+```
+
+Un type de menu sans menu courant n'est pas dans la liste. La liste ne contient pas les sections : lisez le détail pour elles.
+
+## Le détail d'un menu
+
+Le détail reprend les champs d'un menu de la liste, et ajoute `content_revision` et `sections`.
+
+<CodeGroup>
+
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus/menu-du-midi?locale=fr" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus/menu-du-midi?locale=fr",
+  { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } }
+);
+const menu = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "menu_type": { "slug": "menu-du-midi", "name": "Menu du midi", "kind": "menu", "source": "generated" },
+  "reference_date": "2026-06-13",
+  "assets": [
+    { "language_scope": "fr", "urls": ["https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663"] }
+  ],
+  "content_revision": 67,
+  "sections": [
+    {
+      "name": "Entrées",
+      "position": 1,
+      "items": [
+        {
+          "id": 42,
+          "name": "Salade César",
+          "description": "Romaine, parmesan, croûtons, sauce César",
+          "price": "12.50",
+          "a_la_carte": true,
+          "gluten_free": false,
+          "vegetarian": true,
+          "vegan": false,
+          "chef_recommendation": false
+        }
+      ]
+    }
+  ]
+}
+```
+
+Les sections arrivent dans l'ordre d'affichage, et une section sans plat n'y figure pas. Le `price` d'un plat est une chaîne décimale (`"12.50"`) : gardez-la telle quelle pour l'affichage. Il vaut `null` pour un plat qui n'est pas proposé à la carte. Chaque champ est décrit dans l'[API Reference](/api-reference/menus/get-menu).
+
+Un `menu_type_slug` inconnu, un type de menu sans canal Site Web ou sans menu courant répondent `404` `not_found`. Les autres refus sont ceux de toute l'API : voir [Erreurs](/api/errors).
+
+## Afficher un fichier sans appeler l'API
+
+Pour mettre l'image ou le PDF d'un menu dans une page, sans clé ni code, Le Commis donne un lien stable par menu et un pour la Carte unifiée.
+
+<Card title="Liens vers les fichiers du menu" icon="link" href="/api/menus/file-links">
+  `/r/menus` et `/r/master_menu` : à coller dans un `<img>` ou un `<a>`.
+</Card>

@@ -1,0 +1,158 @@
+---
+title: "Erreurs"
+description: "La forme d'une erreur de l'API Le Commis, les codes communs à toutes les routes et ce qu'il faut faire pour chacun."
+---
+
+Les routes de l'API Le Commis rendent leurs erreurs sous une même forme : un objet JSON avec un `code` stable, un `message` en anglais et, quand l'erreur porte sur une valeur de la requête, le `field` en cause.
+
+## Forme d'une erreur
+
+```json
+{
+  "code": "invalid_parameter",
+  "message": "status must be one of: draft, scheduled, publishing, published, failed",
+  "field": "status"
+}
+```
+
+| Champ | Présent | Ce qu'il contient |
+| --- | --- | --- |
+| `code` | Toujours | Le code stable de l'erreur. C'est lui que votre code lit. |
+| `message` | Toujours | Une phrase en anglais, pour un développeur. Elle peut changer. |
+| `field` | Quand l'erreur porte sur une valeur de la requête | Le nom de la valeur en cause, écrit comme dans votre requête, qu'il vienne de l'adresse ou du corps : `status`, `scheduled_at`, `channels[0].scheduled_at`, `media[1].id`. |
+| `errors` | Quand `code` vaut `validation_failed` | La liste des refus, un objet par refus : `field` (`null` quand le refus porte sur l'objet entier), `code`, `message`, et `external_profile_id` quand le refus vise la publication d'un compte connecté précis. |
+
+## Lire une erreur
+
+Lisez d'abord le statut HTTP, puis `code` quand vous devez distinguer deux cas d'un même statut. Comparez `code`, jamais `message` : la phrase peut changer, le code ne change pas.
+
+<Info>
+  Les codes de premier niveau (le `code` à la racine de l'erreur) forment une **liste fermée** : les codes communs de cette page, plus ceux que chaque ressource liste sur sa page. Votre code peut les traiter un par un. Les codes d'un refus de validation (`errors[].code`) forment une **liste ouverte** : prévoyez toujours un cas par défaut.
+</Info>
+
+### Refus de validation
+
+Quand les règles de publication refusent une demande, l'API répond `422` `validation_failed` et liste chaque refus dans `errors` :
+
+```json 422 validation_failed
+{
+  "code": "validation_failed",
+  "message": "Validation failed",
+  "errors": [
+    {
+      "field": "scheduled_at",
+      "code": "blank",
+      "message": "Scheduled at is required"
+    },
+    {
+      "field": "content",
+      "code": "too_long_for_platform",
+      "message": "Content exceeds the limit of 2200 characters for Instagram",
+      "external_profile_id": 13
+    }
+  ]
+}
+```
+
+## Codes communs
+
+| Statut HTTP | `code` | Cause | Que faire |
+| --- | --- | --- | --- |
+| `400` | `invalid_json` | Le corps de la requête n'est pas un JSON valide. | Corrigez le corps, puis renvoyez la requête. |
+| `401` | `unauthorized` | Clé absente, inconnue ou révoquée, ou clé du site sur une route qui demande une clé personnelle. | Vérifiez la clé et l'en-tête : voir [Clés et niveaux](/api/authentication). |
+| `402` | `subscription_required` | L'abonnement de l'établissement est terminé. | Prévenez le gérant. Ne réessayez pas en boucle. |
+| `403` | `forbidden` | La personne de la clé n'a pas le droit voulu, ou n'a plus accès à l'établissement. | Demandez le droit au gérant, ou une clé d'une personne qui l'a. |
+| `403` | `insufficient_scope` | Le niveau de la clé ne permet pas cette action. | Créez une clé du niveau voulu. |
+| `404` | `not_found` | Ressource introuvable : slug qui ne désigne pas l'établissement de la clé, menu, publication ou compte connecté inconnu. | Vérifiez le slug et l'identifiant. |
+| `422` | `invalid_parameter` | Une valeur de l'adresse ou du corps est illisible ou hors des valeurs admises. | Corrigez la valeur que nomme `field`. |
+| `422` | `validation_failed` | Les règles de publication refusent la demande. | Corrigez chaque refus listé dans `errors`. |
+| `429` | `rate_limited` | Quota de requêtes dépassé. | Attendez, puis réessayez avec un délai croissant : voir [Quotas](/api/rate-limits). |
+| `500` | `internal_error` | Erreur de notre côté. | Réessayez plus tard. Sur une écriture, relisez d'abord la ressource. |
+
+Pour un `500`, fiez-vous au statut : le corps ne porte pas toujours `code` et `message`.
+
+### `404` : introuvable
+
+Un slug inconnu et le slug d'un autre établissement répondent le même `404` : l'API ne dit pas si un établissement existe. Sans clé valide, la réponse est `401` : voir [Refus d'authentification](/api/authentication#refus-dauthentification).
+
+```json 404
+{
+  "code": "not_found",
+  "message": "Not found"
+}
+```
+
+### `422` : valeur invalide
+
+Une valeur illisible (une date mal formée, un entier attendu, une valeur hors liste) répond `422` `invalid_parameter`, avec le `field` en cause :
+
+```json 422 invalid_parameter
+{
+  "code": "invalid_parameter",
+  "message": "channels[0].scheduled_at must be in the future",
+  "field": "channels[0].scheduled_at"
+}
+```
+
+## Codes propres à une ressource
+
+Chaque ressource liste ses propres codes sur sa page, avec la conduite à tenir :
+
+- [Médias](/api/media) : les refus d'envoi d'une image.
+- [Créer des publications](/api/posts/create) : les refus à la création.
+- [Modifier, programmer, publier](/api/posts/lifecycle) : les refus de chaque action sur une publication, y compris `502` quand la plateforme ne répond pas.
+- [Comptes connectés](/api/accounts) : les refus des options de publication TikTok.
+
+Chaque route de l'[API Reference](/api-reference/posts/create-post) liste aussi les réponses qu'elle peut rendre, avec des exemples.
+
+## L'en-tête `X-Request-Id`
+
+Chaque réponse porte un en-tête `X-Request-Id`, qui identifie la requête. Notez-le dans vos journaux. Si vous nous écrivez au sujet d'une erreur, donnez-le : il nous permet de retrouver la requête.
+
+## Réagir aux erreurs
+
+<CodeGroup>
+```js JavaScript
+const res = await fetch(url, {
+  headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+});
+
+if (res.ok) {
+  return res.status === 204 ? null : await res.json();
+}
+
+// Le corps d'une erreur 5xx n'est pas toujours du JSON
+const error = await res.json().catch(() => ({}));
+const requestId = res.headers.get("X-Request-Id");
+
+switch (res.status) {
+  case 401:
+    throw new Error("Clé absente, inconnue ou révoquée");
+  case 402:
+    throw new Error("Abonnement de l'établissement terminé");
+  case 403:
+    // error.code vaut "forbidden" ou "insufficient_scope"
+    throw new Error(`Refusé : ${error.code}`);
+  case 404:
+    return null;
+  case 422:
+    // error.code dit lequel : invalid_parameter, validation_failed, ou un code de la ressource
+    throw new Error(`${error.code} ${error.field ?? ""} (${requestId})`);
+  case 429:
+    // attendre, puis réessayer avec un délai croissant
+    return retryWithBackoff();
+  default:
+    throw new Error(`Erreur ${res.status} (${requestId})`);
+}
+```
+
+```bash curl
+# -i affiche le statut HTTP et les en-têtes, dont X-Request-Id
+curl -i https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+</CodeGroup>
+
+<Warning>
+  Après une coupure réseau ou une erreur `5xx` sur une écriture, relisez la ressource avant de renvoyer la demande : elle a pu aboutir.
+</Warning>

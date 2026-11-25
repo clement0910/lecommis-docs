@@ -1,0 +1,127 @@
+---
+title: "Langues"
+description: "Demander le contenu d'un menu en français ou en anglais avec locale, et savoir ce qui arrive quand une traduction ou un fichier manque."
+---
+
+Le contenu des menus existe en deux langues : **`fr`**, le français, langue par défaut, et **`en`**, l'anglais. L'anglais n'est pas une traduction faite à la volée par l'API : il existe quand l'établissement l'a produit pour ce menu.
+
+## Choisir la langue : `locale`
+
+La langue se choisit dans l'adresse, avec `?locale=fr` ou `?locale=en`. Trois adresses le lisent :
+
+- la liste des menus, [`GET …/menus`](/api-reference/menus/list-menus) ;
+- le détail d'un menu, [`GET …/menus/{menu_type_slug}`](/api-reference/menus/get-menu) ;
+- le lien vers le fichier d'un menu, `/r/menus` (voir [Liens vers les fichiers du menu](/api/menus/file-links)).
+
+Une valeur inconnue (`de`, `es`…) ne renvoie pas d'erreur : elle est lue comme `fr`. Pour repérer une faute de frappe, vérifiez la valeur dans votre outil avant l'appel.
+
+<CodeGroup>
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus/menu-du-midi?locale=en" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const url = new URL(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus/menu-du-midi",
+);
+url.searchParams.set("locale", "en");
+
+const res = await fetch(url, {
+  headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+});
+const menu = await res.json();
+```
+</CodeGroup>
+
+## Ce qui suit la langue
+
+- **Le texte du menu**, sur le détail : le nom de chaque section, le nom et la description de chaque plat.
+- **Les fichiers du menu** (`assets`), sur la liste comme sur le détail : seuls les fichiers de la langue demandée sont rendus.
+
+Le reste ne suit pas la langue : le nom du type de menu (`menu_type.name`), la fiche de l'établissement et ses horaires, dont le résumé est en français. Le champ `language` de la fiche vaut toujours `fr`.
+
+```json Détail d'un menu avec ?locale=en (extrait)
+{
+  "content_revision": 67,
+  "menu_type": { "slug": "menu-du-midi", "name": "Menu du midi", "kind": "menu", "source": "generated" },
+  "reference_date": "2026-06-13",
+  "assets": [
+    { "language_scope": "fr_en", "urls": ["https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663"] }
+  ],
+  "sections": [
+    {
+      "name": "Starters",
+      "position": 1,
+      "items": [
+        {
+          "id": 42,
+          "name": "Caesar salad",
+          "description": "Romaine, parmesan, croutons, Caesar dressing",
+          "price": "12.50",
+          "a_la_carte": true,
+          "gluten_free": false,
+          "vegetarian": true,
+          "vegan": false,
+          "chef_recommendation": false
+        },
+        {
+          "id": 43,
+          "name": "Tartare de bœuf",
+          "description": "Bœuf, câpres, échalotes",
+          "price": "16.00",
+          "a_la_carte": true,
+          "gluten_free": true,
+          "vegetarian": false,
+          "vegan": false,
+          "chef_recommendation": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+Dans cet exemple, le second plat n'a pas de traduction anglaise : son texte arrive en français.
+
+## Quand une langue manque
+
+Le texte et les fichiers ne se comportent pas de la même façon :
+
+| | Sans `locale` | `?locale=fr` | `?locale=en` |
+| --- | --- | --- | --- |
+| Texte du détail (sections, plats) | Français | Français | Anglais ; un texte sans traduction anglaise arrive en français |
+| Fichiers (`assets`) dans l'API | Tous les fichiers, toutes langues | Les fichiers `fr` et `fr_en` | Les fichiers `en` et `fr_en` ; aucun fichier d'une autre langue à la place |
+| Lien `/r/menus` | Comme `fr` | Le fichier `fr` ou `fr_en` | Le fichier `en` ou `fr_en`, sinon `404` |
+
+Le texte se replie de l'anglais vers le français, jamais dans l'autre sens. Les fichiers ne se replient pas. Sans `locale`, l'API rend tous les fichiers, alors que le lien `/r/menus` sert le français.
+
+Chaque fichier porte un champ `language_scope`, qui dit les langues qu'il couvre :
+
+| `language_scope` | Couvre `fr` | Couvre `en` |
+| --- | --- | --- |
+| `fr` | Oui | Non |
+| `en` | Non | Oui |
+| `fr_en` | Oui | Oui |
+
+Un fichier `fr_en` est bilingue : il sert une demande en `fr` comme en `en`.
+
+## Afficher la langue reçue
+
+Affichez le texte tel qu'il arrive. Une réponse en `en` peut mêler de l'anglais et du français : ne masquez pas un texte parce qu'il n'a pas l'air anglais. Si la langue compte dans votre balisage, annotez le champ concerné (`lang="fr"`), sans chercher à la deviner depuis un champ de l'API.
+
+Pour les fichiers, choisissez celui qui couvre la langue de la page, et prévoyez le cas où aucun ne la couvre :
+
+```js JavaScript
+function pickAsset(assets, locale) {
+  return assets.find(
+    (asset) => asset.language_scope === locale || asset.language_scope === "fr_en",
+  );
+  // undefined si aucun fichier ne couvre la langue :
+  // masquez le visuel, ou affichez la version fr de votre côté
+}
+```
+
+Ne construisez un lien `/r/menus?…&locale=en` que si un fichier couvre `en` ou `fr_en` : sinon, le lien répond `404`.
+
+Pour mettre en cache un site en plusieurs langues, voir [Tenir un site à jour](/guides/keep-site-updated).

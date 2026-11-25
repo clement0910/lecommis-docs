@@ -15,7 +15,7 @@ if (!LECOMMIS_API_KEY || !LECOMMIS_ESTABLISHMENT || !photo) {
   process.exit(1);
 }
 
-// Un appel à l'API. Une réponse d'erreur porte toujours `code` et `message`, et `errors` quand une règle de publication refuse.
+// Un appel à l'API. Une erreur se lit par son statut, puis par `code` ; `errors` détaille un refus des règles de publication.
 async function api(method, path, body) {
   const form = body instanceof FormData;
   const response = await fetch(base + path, {
@@ -25,10 +25,10 @@ async function api(method, path, body) {
   });
   if (response.status === 204) return null;
 
-  const json = await response.json();
+  const json = await response.json().catch(() => ({}));
   if (response.ok) return json;
 
-  const error = new Error(`${method} ${path} : ${response.status} ${json.code}, ${json.message}`);
+  const error = new Error(`${method} ${path} : ${response.status} ${json.code ?? ""}, ${json.message ?? response.statusText}`);
   throw Object.assign(error, { status: response.status, code: json.code, errors: json.errors });
 }
 

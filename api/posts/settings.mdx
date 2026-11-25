@@ -1,0 +1,140 @@
+---
+title: "Réglages par plateforme"
+description: "Les réglages qu'une publication d'images peut porter sur Instagram, Google et TikTok, et comment les poser, les changer ou les effacer."
+---
+
+Chaque plateforme a ses propres réglages : les collaborateurs d'une publication Instagram, le bouton d'une publication Google, la visibilité d'une publication TikTok. Ils vont dans le champ `settings` d'une publication, sous les clés et les valeurs de sa plateforme.
+
+Facebook n'a aucun réglage : `settings` y vaut toujours `{}`.
+
+Cette page décrit les réglages d'une publication d'images. Ceux qui ne valent que pour une vidéo ou un reel sont décrits dans l'[API Reference](/api-reference/posts/create-post).
+
+## Les règles communes
+
+- **À la création**, les réglages passent par `channels`, une entrée par compte : ils dépendent de la plateforme du compte. Voir [Créer des publications](/api/posts/create#personnaliser-un-compte-avec-channels).
+- **Les réglages sont facultatifs**, sauf ceux que les tableaux ci-dessous disent obligatoires, comme `privacy_level` sur TikTok pour programmer ou publier. Une clé absente vaut sa valeur par défaut, donnée ci-dessous.
+- **Une clé que la plateforme n'a pas est ignorée**, sans erreur. Une clé mal écrite l'est aussi : relisez `settings` dans la réponse pour vérifier ce qui a été enregistré.
+- **Un réglage refusé** (un `privacy_level` manquant, un `cta_type` avec `offer`) est une règle de publication : il apparaît dans `errors` à la création, ou dans `blockers`, avec `field: null`.
+- **En lecture**, `settings` ne montre que les clés posées. `{}` veut dire : aucun réglage, toutes les valeurs par défaut.
+
+```json Création : des réglages pour le compte Instagram
+{
+  "mode": "schedule",
+  "content": "Le plat du jour est arrivé !",
+  "scheduled_at": "2026-11-17T11:00:00+01:00",
+  "external_profile_ids": [12, 13],
+  "media": [{ "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e" }],
+  "channels": [
+    {
+      "external_profile_id": 13,
+      "settings": { "alt_text": "Assiette de saison", "collaborators": ["chef_martin"] }
+    }
+  ]
+}
+```
+
+### Changer ou effacer un réglage
+
+Dans un [`PATCH …/posts/{id}`](/api-reference/posts/update-post), `settings` ne porte que les clés à changer :
+
+- une clé envoyée remplace la sienne ;
+- les clés non envoyées restent ;
+- une clé envoyée à `null` ou à `""` est effacée, et reprend sa valeur par défaut.
+
+<CodeGroup>
+
+```bash curl
+curl -X PATCH "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/42" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "settings": { "alt_text": "Assiette de saison, version hiver", "collaborators": null } }'
+```
+
+```js JavaScript
+await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/42", {
+  method: "PATCH",
+  headers: {
+    Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ settings: { alt_text: "Assiette de saison, version hiver", collaborators: null } }),
+});
+```
+
+</CodeGroup>
+
+## Instagram
+
+| Clé | Valeur | Ce qu'elle fait |
+| --- | --- | --- |
+| `collaborators` | liste de textes, 3 au plus | Comptes Instagram invités comme collaborateurs, par leur nom d'utilisateur. Ignoré sur une story. |
+| `location_id` | texte | Identifiant de la page Facebook du lieu à épingler sur la publication. Ignoré sur une story. |
+| `alt_text` | texte | Texte alternatif de l'image, pour l'accessibilité. Image seule uniquement : ignoré sur un carrousel et une story. |
+| `is_ai_generated` | booléen | Le visuel est généré par IA : déclaré comme tel à Instagram. |
+
+Une story n'envoie aucun réglage à Instagram, sauf `is_ai_generated`.
+
+### Visuel généré par IA
+
+À la création, `is_ai_generated` se donne aussi au premier niveau du corps, pour tous les comptes : il est reporté sur Instagram.
+
+```json
+{
+  "mode": "draft",
+  "content": "Le plat du jour est arrivé !",
+  "external_profile_ids": [12, 13],
+  "is_ai_generated": true
+}
+```
+
+## Google
+
+`topic_type` choisit la nature d'une publication Google. Un événement ou une offre exige un titre et des dates.
+
+| Clé | Valeur | Ce qu'elle fait |
+| --- | --- | --- |
+| `topic_type` | `standard`, `event`, `offer` | Nature de la publication : une nouveauté, un événement ou une offre. `standard` quand la clé manque. |
+| `event_title` | texte | Titre de l'événement ou de l'offre. Obligatoire avec `event` et `offer`. |
+| `event_start_date` | date (`2026-11-19`) | Début de l'événement ou de l'offre. Obligatoire avec `event` et `offer`. |
+| `event_end_date` | date (`2026-11-21`) | Fin de l'événement ou de l'offre, le jour du début ou après. Obligatoire avec `event` et `offer`. |
+| `offer_coupon_code` | texte | Avec `offer` : code promo, facultatif. |
+| `offer_redeem_url` | adresse | Avec `offer` : adresse où profiter de l'offre, facultative. |
+| `offer_terms` | texte | Avec `offer` : conditions de l'offre, facultatives. |
+| `cta_type` | `book`, `order`, `shop`, `learn_more`, `sign_up`, `call` | Bouton sous la publication : réserver, commander, acheter, en savoir plus, s'inscrire, appeler. Aucun bouton quand la clé manque. Refusé avec `offer` : Google y pose le sien. |
+| `cta_url` | adresse | Adresse ouverte par le bouton. Obligatoire dès que `cta_type` est donné, sauf pour `call`, qui appelle le numéro de la fiche. |
+
+```json Une soirée sur Google
+"settings": {
+  "topic_type": "event",
+  "event_title": "Soirée beaujolais nouveau",
+  "event_start_date": "2026-11-19",
+  "event_end_date": "2026-11-21",
+  "cta_type": "book",
+  "cta_url": "https://exemple.fr/reserver"
+}
+```
+
+## TikTok
+
+Avant de régler une publication TikTok, nous vous recommandons de lire les [options du compte](/api/accounts#les-options-de-publication-tiktok) : elles donnent les visibilités que le compte accepte.
+
+| Clé | Valeur | Ce qu'elle fait |
+| --- | --- | --- |
+| `privacy_level` | `PUBLIC_TO_EVERYONE`, `MUTUAL_FOLLOW_FRIENDS`, `FOLLOWER_OF_CREATOR`, `SELF_ONLY` | Visibilité. Obligatoire pour programmer ou publier, sans valeur par défaut. Choisissez une des valeurs de `privacy_level_options` du compte : une autre est refusée à la publication (`privacy_level_option_mismatch`). |
+| `disable_comment` | booléen | Fermer les commentaires. `true` quand la clé manque. |
+| `auto_add_music` | booléen | TikTok ajoute une musique aux photos. |
+| `brand_organic_toggle` | booléen | Divulgation commerciale : la publication promeut l'établissement lui-même. `false` quand la clé manque. |
+| `brand_content_toggle` | booléen | Divulgation commerciale : la publication promeut un tiers rémunéré. Refusé avec `privacy_level: SELF_ONLY`. `false` quand la clé manque. |
+
+<Warning>
+  **Sans la clé `disable_comment`, les commentaires sont fermés.** TikTok demande un accord explicite pour les ouvrir : envoyez `"disable_comment": false`.
+</Warning>
+
+```json Des photos TikTok publiques, commentaires ouverts
+"settings": {
+  "privacy_level": "PUBLIC_TO_EVERYONE",
+  "disable_comment": false
+}
+```
+
+Si le compte a fermé ses commentaires (`comment_disabled: true` dans ses options), `disable_comment: false` ne les rouvre pas.

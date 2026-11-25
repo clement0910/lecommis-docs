@@ -1,0 +1,105 @@
+---
+title: "Brancher votre assistant"
+description: "Créer une clé personnelle dans Le Commis, choisir son niveau et la donner à votre assistant IA."
+---
+import CreateKey from '/snippets/create-key.mdx'
+
+Pour brancher votre assistant IA sur Le Commis, vous créez une clé personnelle, puis vous donnez à votre assistant trois informations : un nom, l'adresse du serveur de Le Commis et cette clé.
+
+## Avant de commencer
+
+- **Vous devez pouvoir utiliser l'assistant dans Le Commis.**
+- **Votre assistant doit accepter un serveur MCP** ajouté par une adresse et une clé. Le branchement a été vérifié avec Hermes, Claude Code et Codex.
+
+## Choisir le niveau
+
+Le niveau dit ce que l'assistant a le droit de faire. Vous le choisissez en créant la clé, dans la partie **Clés personnelles**.
+
+| Niveau | Ce que fait l'assistant |
+| --- | --- |
+| **Lecture** | Il lit les avis, la carte, les publications et les demandes. Il ne change rien. |
+| **Brouillons** | Il prépare aussi des publications en brouillon. Vous les publiez vous-même depuis Le Commis. |
+| **Écriture** | Il publie, programme, modifie, supprime et répond aux avis à votre place. Selon son réglage, il peut le faire sans vous demander confirmation. |
+
+**Lecture** est cochée d'avance. En cas de doute, commencez par **Lecture** ou **Brouillons** : avec ces deux niveaux, rien ne part sans vous.
+
+Choisissez **Écriture** seulement si vous voulez que l'assistant publie ou réponde à votre place. Le Commis ne lui demande pas de confirmation : c'est votre assistant qui vous demande votre accord, ou non, selon son réglage. Vérifiez ce réglage avant de lui donner la clé.
+
+La liste complète, outil par outil, est sur la page [Ce que l'assistant sait faire](/assistant/tools).
+
+## Créer la clé
+
+<CreateKey />
+
+Pour un assistant, créez une **clé personnelle** : elle commence par `lcp_`. Donnez-lui par exemple le nom de votre assistant.
+
+<Note>
+  Une clé personnelle donne accès aux demandes reçues par les formulaires, avec l'e-mail et le téléphone des clients, si votre rôle les voit. Ne la mettez jamais dans un site web : le site a sa propre clé, la clé du site.
+</Note>
+
+## Brancher l'assistant
+
+<Steps>
+  <Step title="Ajouter le serveur dans votre assistant">
+    Dans les réglages de votre assistant, ajoutez un serveur MCP. Selon l'assistant, on parle aussi de connecteur. Il vous demande trois informations :
+
+    - **un nom** : choisissez un nom court, en lettres et chiffres seuls, par exemple `aubistrot` ;
+    - **l'adresse du serveur** : `https://app.lecommis.fr/mcp` ;
+    - **la clé** : la clé personnelle que vous venez de copier, `lcp_…`.
+
+    Si votre assistant vous demande le type de clé, choisissez « Bearer ».
+  </Step>
+  <Step title="Vérifier">
+    Posez une question à votre assistant, par exemple : « Quels avis n'ont pas encore de réponse ? ». Sur la page des clés, votre clé affiche alors « Utilisée il y a… » à la place de « Jamais utilisée ».
+  </Step>
+</Steps>
+
+## Plusieurs établissements
+
+Une clé vaut pour un seul établissement. Pour en brancher plusieurs :
+
+1. Créez une clé depuis la page des clés de chaque établissement.
+2. Ajoutez un serveur par établissement dans votre assistant, avec la même adresse, la clé de cet établissement et un nom différent pour chacun.
+
+Votre assistant distingue les établissements par le nom que vous leur donnez.
+
+## Si la clé est perdue
+
+Le Commis ne peut pas réafficher une clé. Créez-en une nouvelle, donnez-la à votre assistant, puis révoquez l'ancienne.
+
+Si vous pensez que la clé a été vue par quelqu'un d'autre, révoquez-la tout de suite.
+
+## Si une personne quitte l'établissement
+
+- **Dès qu'elle ne fait plus partie de l'équipe**, ses clés personnelles sont refusées : l'assistant qu'elle avait branché n'a plus accès à l'établissement.
+- **Le gérant voit encore ses clés** dans la liste, sous la mention « Clé de » suivie du nom de la personne, et peut les révoquer.
+- **Si son compte est supprimé**, ses clés sont supprimées avec lui.
+
+## En cas de problème
+
+<Accordion title="L'assistant n'arrive pas à se connecter">
+  Vérifiez dans l'ordre :
+
+  - la clé a été copiée en entier et commence par `lcp_`. La clé du site (`lc_…`) ne marche pas pour un assistant ;
+  - l'adresse est bien `https://app.lecommis.fr/mcp` ;
+  - la clé figure toujours dans la liste de la page des clés : une clé révoquée n'existe plus ;
+  - vous faites toujours partie de l'équipe de l'établissement, et votre rôle vous donne accès à l'assistant ;
+  - l'abonnement de l'établissement est actif, ou terminé depuis moins de 15 jours.
+</Accordion>
+
+<Accordion title="L'assistant ne sait pas faire une action">
+  Regardez le niveau de la clé : il s'affiche en face de son nom, sur la page des clés. Une clé Lecture ne prépare pas de brouillon, une clé Brouillons ne publie pas. Pour un autre niveau, créez une nouvelle clé, remplacez l'ancienne dans votre assistant, puis révoquez-la.
+
+  Vérifiez aussi vos droits dans Le Commis : l'assistant ne peut jamais plus que vous. Pendant les 15 jours qui suivent la fin de l'abonnement, il lit encore mais ne change plus rien.
+</Accordion>
+
+## Aller plus loin
+
+<CardGroup cols={2}>
+  <Card title="Ce que fait votre assistant" icon="robot" href="/assistant/overview">
+    Ce qu'il apporte, et comment il agit avec vos droits.
+  </Card>
+  <Card title="Ce que l'assistant sait faire" icon="list-check" href="/assistant/tools">
+    Chaque outil, le niveau de clé et le droit qu'il demande.
+  </Card>
+</CardGroup>

@@ -1,0 +1,161 @@
+---
+title: "Publications et statuts"
+description: "Une publication par compte connecté, ses cinq statuts, ce que vous pouvez faire dans chacun, et la liste des publications."
+---
+
+L'API Le Commis permet à votre outil de publier sur les réseaux d'un établissement : Facebook, Instagram, Google Business Profile et TikTok, sur les [comptes connectés](/api/accounts) dans Le Commis. Vous y faites ce que l'écran des publications de Le Commis permet : préparer un brouillon, programmer, publier tout de suite, modifier, retirer, supprimer. L'API applique les mêmes règles de publication que l'écran.
+
+<Info>
+  **Clé et niveau.** Une clé personnelle. Pour lire, `read` suffit, avec le droit « Voir les publications ». Pour créer un brouillon, `draft`. Pour tout le reste, `write`. Le niveau et le droit de chaque action sont donnés sur sa page. Voir [Clés et niveaux](/api/authentication).
+</Info>
+
+## Une publication par compte connecté
+
+Une même demande peut viser plusieurs comptes connectés, par exemple la page Facebook et le compte Instagram du restaurant. Le Commis crée alors **une publication par compte**. Chacune a son `id` et son statut : elle peut partir sur Facebook et échouer sur Instagram.
+
+Les publications créées ensemble partagent le même `composition_uid` :
+
+```json
+{
+  "composition_uid": "3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10",
+  "posts": [
+    { "id": 41, "platform": "facebook", "status": "scheduled" },
+    { "id": 42, "platform": "instagram", "status": "scheduled" }
+  ]
+}
+```
+
+Chaque action qui suit (modifier, programmer, publier, retirer, supprimer) porte sur **une** publication, par son `id`. Pour changer tout le groupe, appelez la route sur chaque publication.
+
+Seules les publications créées dans Le Commis sont listées. Une publication postée directement sur une plateforme n'apparaît pas.
+
+## Les statuts
+
+<img className="block dark:hidden" src="/images/post-statuses-light.svg" alt="Le parcours d'une publication : brouillon, programmée, en cours d'envoi, puis publiée ou en échec" noZoom />
+<img className="hidden dark:block" src="/images/post-statuses-dark.svg" alt="Le parcours d'une publication : brouillon, programmée, en cours d'envoi, puis publiée ou en échec" noZoom />
+
+Le schéma montre le parcours principal d'une publication. Les flèches en pointillé sont les passages que Le Commis fait seul, les autres sont vos actions. La grille plus bas dit tout ce que chaque statut permet, suppression comprise.
+
+Chaque action a sa route :
+
+| Action | Route |
+| --- | --- |
+| créer | [`POST …/posts`](/api-reference/posts/create-post) |
+| programmer | [`POST …/posts/{id}/schedule`](/api-reference/posts/schedule-post) |
+| déprogrammer | [`DELETE …/posts/{id}/schedule`](/api-reference/posts/unschedule-post) |
+| publier maintenant | [`POST …/posts/{id}/publication`](/api-reference/posts/publish-post) |
+| retirer | [`DELETE …/posts/{id}/publication`](/api-reference/posts/unpublish-post) |
+| supprimer | [`DELETE …/posts/{id}`](/api-reference/posts/delete-post) |
+
+<Note>
+  `publishing` peut être sauté : quand la plateforme répond tout de suite, la publication passe directement à `published`, et quand l'envoi est refusé, directement à `failed`.
+</Note>
+
+| Statut | Ce qu'il veut dire | Libellé dans Le Commis | Champ à lire |
+| --- | --- | --- | --- |
+| `draft` | Brouillon. Il peut rester incomplet. | Brouillon | `blockers` : ce qui l'empêche encore d'être programmé ou publié. |
+| `scheduled` | Programmée. Elle partira au créneau prévu. | Programmée | `scheduled_at` : le créneau. |
+| `publishing` | Envoyée. La plateforme finit de son côté. | Publication en cours | Relisez la publication plus tard. |
+| `published` | En ligne. | Publiée | `permalink_url` et `external_uid` : la publication chez la plateforme, quand celle-ci les donne. |
+| `failed` | L'envoi a échoué. | Échec | `error_message` : la raison, à montrer à une personne. |
+
+Utilisez la colonne « Libellé dans Le Commis » pour afficher le même mot que l'écran de l'établissement.
+
+### Dans ce statut, vous pouvez
+
+| Statut | [Modifier](/api/posts/lifecycle#modifier) | [Programmer](/api/posts/lifecycle#programmer) | [Déprogrammer](/api/posts/lifecycle#déprogrammer) | [Publier](/api/posts/lifecycle#publier-maintenant) | [Retirer](/api/posts/lifecycle#retirer) | [Supprimer](/api/posts/lifecycle#supprimer) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `draft` | ✓ | ✓ | sans effet | ✓ | — | ✓ |
+| `scheduled` | ✓ | déplace le créneau | ✓ | ✓ | — | ✓ |
+| `publishing` | — | — | — | — | — | — |
+| `published` | — | — | — | — | Facebook et Google. Instagram et TikTok : retirez-la depuis l'application, puis rappelez la route. | retirez-la d'abord |
+| `failed` | ✓ ¹ | ✓ ¹ | sans effet | ✓ ¹ | si une copie est en ligne | ✓ ¹ |
+
+Une publication `publishing` n'accepte aucune action : attendez la fin de l'envoi, puis relisez-la.
+
+¹ Sauf si la plateforme a peut-être déjà reçu la publication : l'API refuse alors, pour ne pas créer de doublon. La conduite à tenir est dans [Modifier, programmer, publier](/api/posts/lifecycle).
+
+## Lire une publication
+
+[`GET …/posts/{id}`](/api-reference/posts/get-post) rend une publication. Relisez-la après une création en `mode: publish`, après une réponse `publishing`, et avant de rejouer une action dont vous n'avez pas reçu la réponse.
+
+```bash
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts/41" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+Le rythme conseillé pour relire une publication `publishing` est donné dans [Quotas](/api/rate-limits#relire-une-publication-en-cours-denvoi). Les champs d'une publication sont décrits dans l'[API Reference](/api-reference/posts/get-post).
+
+## Lister les publications
+
+[`GET …/posts`](/api-reference/posts/list-posts) rend les publications de l'établissement, les plus récentes d'abord par créneau, les brouillons sans date en dernier. La liste se filtre :
+
+| Dans l'adresse | Filtre |
+| --- | --- |
+| `status` | Un statut : `draft`, `scheduled`, `publishing`, `published` ou `failed`. |
+| `platform` | Une plateforme : `facebook`, `instagram`, `google` ou `tiktok`. |
+| `external_profile_id` | Un compte connecté. |
+| `composition_uid` | Les publications créées ensemble. |
+| `from`, `to` | Un intervalle de dates (`2026-11-17`), bornes incluses, sur le créneau. |
+
+```bash
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts?status=scheduled&from=2026-11-17&to=2026-11-23" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+La liste est paginée par `page` et `limit`, et la réponse porte `total`, `page` et `pages` : suivez `page` jusqu'à `pages` pour tout lire. Voir [Pagination](/api/overview#pagination).
+
+```json Réponse 200
+{
+  "total": 42,
+  "page": 1,
+  "pages": 3,
+  "posts": [
+    {
+      "id": 41,
+      "composition_uid": "3f0c1c0e-6f5b-4c55-9a51-0d5f5f3f2a10",
+      "status": "scheduled",
+      "platform": "facebook",
+      "post_type": "post",
+      "media_type": "image",
+      "content": "Le plat du jour est arrivé !",
+      "scheduled_at": "2026-11-17T11:00:00+01:00",
+      "published_at": null,
+      "external_uid": null,
+      "permalink_url": null,
+      "external_profile": { "id": 12, "platform": "facebook", "name": "Au Bistrot" },
+      "media": [
+        {
+          "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e",
+          "url": "https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663",
+          "content_type": "image/jpeg"
+        }
+      ],
+      "settings": {},
+      "blockers": [],
+      "error_message": null,
+      "created_at": "2026-11-14T09:30:00+01:00",
+      "updated_at": "2026-11-14T09:30:00+01:00"
+    }
+  ]
+}
+```
+
+Un `from` postérieur à `to`, ou une valeur hors liste, est refusé par `422` `invalid_parameter`, avec le `field` en cause.
+
+## Aller plus loin
+
+<CardGroup cols={2}>
+  <Card title="Créer des publications" icon="pen-to-square" href="/api/posts/create">
+    Brouillon, programmée ou tout de suite, sur un ou plusieurs comptes.
+  </Card>
+  <Card title="Modifier, programmer, publier" icon="arrows-spin" href="/api/posts/lifecycle">
+    Chaque action, ses refus, et que faire après un échec.
+  </Card>
+  <Card title="Réglages par plateforme" icon="sliders" href="/api/posts/settings">
+    Les réglages d'Instagram, de Google et de TikTok.
+  </Card>
+  <Card title="Publier depuis votre outil" icon="code" href="/guides/publish-from-your-tool">
+    Un script complet, de l'image à la publication programmée.
+  </Card>
+</CardGroup>

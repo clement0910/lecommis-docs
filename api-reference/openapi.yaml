@@ -1796,8 +1796,8 @@ components:
           nullable: true
           items:
             "$ref": "#/components/schemas/MediaReference"
-          description: 'Les médias de la publication. L''ordre d''un carrousel n''est
-            pas encore garanti : il suit l''ordre d''envoi des fichiers.'
+          description: 'Les médias de la publication. Un carrousel suit l''ordre d''envoi
+            des fichiers : envoyez-les dans l''ordre voulu.'
         is_ai_generated:
           type: boolean
           example: false
@@ -2117,8 +2117,8 @@ components:
             "$ref": "#/components/schemas/MediaReference"
           description: 'La liste donnée remplace les médias de la publication. Une
             liste vide les retire. Absent ou `null`, ils restent, comme si la liste
-            renvoyée est celle déjà lue. L''ordre d''un carrousel n''est pas encore
-            garanti : il suit l''ordre d''envoi des fichiers.'
+            renvoyée est celle déjà lue. Un carrousel suit l''ordre d''envoi des fichiers
+            : envoyez-les dans l''ordre voulu.'
         scheduled_at:
           type: string
           format: date-time
@@ -2510,7 +2510,7 @@ components:
           type: string
           nullable: true
           example: https://assets.lecommis.fr/vz1razg4p19vi9og679k3qrkkl1d
-          description: URL de la Carte unifiée (PDF combiné), null si absente.
+          description: URL de la Carte unifiée, null si absente.
         menus:
           type: array
           items:
@@ -2583,13 +2583,6 @@ components:
           example: Restaurant français
           description: Libellé libre affiché publiquement (ex. « Néo bistrot & Cave
             à vin »).
-        category:
-          type: string
-          nullable: true
-          example: Restaurant français
-          deprecated: true
-          description: 'Déprécié : alias de public_category, sera retiré dans une
-            prochaine version.'
         website_url:
           type: string
           nullable: true

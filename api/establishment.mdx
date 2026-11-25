@@ -1,0 +1,116 @@
+---
+title: "Fiche et horaires"
+description: "Lire la fiche d'un établissement (identité, contact, localisation, logo) et ses horaires réguliers et exceptionnels."
+---
+
+Deux routes rendent ce que le site du restaurant affiche sur l'établissement : sa fiche, et ses horaires.
+
+<Info>
+  **Clé et niveau.** La clé du site, ou une clé personnelle de n'importe quel niveau (`read` suffit) dont la personne a le droit « Voir l'établissement ». Ces deux routes lisent seulement : la fiche et les horaires se modifient dans Le Commis, et l'assistant peut changer les horaires exceptionnels (voir [Ce que l'assistant sait faire](/assistant/tools)). Les clés sont décrites sur [Clés et niveaux](/api/authentication).
+</Info>
+
+## La fiche
+
+[`GET /api/v1/establishments/{slug}`](/api-reference/establishment/get-establishment) rend l'identité de l'établissement.
+
+<CodeGroup>
+
+```bash curl
+curl https://app.lecommis.fr/api/v1/establishments/au-bistrot \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot",
+  { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } }
+);
+const establishment = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "name": "Au Bistrot",
+  "description": "Bistrot de quartier, cuisine de saison.",
+  "business_type": "restaurant",
+  "public_category": "Restaurant français",
+  "website_url": "https://aubistrot.fr",
+  "menu_url": "https://aubistrot.fr/carte",
+  "content_revision": 67,
+  "language": "fr",
+  "logo_url": "https://assets.lecommis.fr/mh184ri4r118filxowr3cj3rs1ye",
+  "contact": { "email": "contact@aubistrot.fr", "phone_number": "+33640709045" },
+  "location": { "address": "12 rue de Rivoli, 75001 Paris", "latitude": 48.8566, "longitude": 2.3522 }
+}
+```
+
+La fiche regroupe :
+
+- **l'identité** : `name`, `description`, `business_type` (le type de commerce, parmi une liste fixe : `restaurant`, `bar`, `cafe`…) et `public_category`, le libellé libre que l'établissement affiche (« Néo bistrot & Cave à vin ») ;
+- **les liens** : `website_url`, le site de l'établissement, et `menu_url`, sa page carte ;
+- **le contact** : `contact.email` et `contact.phone_number`, au format international (`+33640709045`) ;
+- **la localisation** : `location.address`, `location.latitude` et `location.longitude` ;
+- **le logo** : `logo_url`.
+
+La fiche est saisie en français : `language` vaut toujours `fr`, et cette route ne lit pas `?locale`. Ce qui change avec la langue est décrit sur [Langues](/api/languages).
+
+`content_revision` est un compteur commun à tout l'établissement : il augmente à chaque changement que le webhook signale, dont la liste est sur [Événements](/api/webhooks/events). Le guide [Tenir un site à jour](/guides/keep-site-updated) explique comment s'en servir pour votre cache.
+
+<Note>
+  Hors `name`, `business_type`, `language` et `content_revision`, chaque valeur peut être `null` tant que l'établissement ne l'a pas renseignée, celles de `contact` et de `location` comprises. Prévoyez un affichage pour ce cas. Le type de chaque champ est dans l'[API Reference](/api-reference/establishment/get-establishment).
+</Note>
+
+## Les horaires
+
+[`GET /api/v1/establishments/{slug}/hours`](/api-reference/hours/get-hours) rend trois choses :
+
+- `business_hours` : les plages d'ouverture régulières. Un jour peut avoir plusieurs plages (le midi et le soir). Les jours s'écrivent en français (`Lundi`), les heures au format `HH:MM`. Une plage qui finit après minuit porte le jour suivant dans `close_day`.
+- `business_hours_summary` : un résumé des horaires réguliers, en français, prêt à afficher tel quel. Il peut valoir `null` : gardez un affichage construit depuis `business_hours`.
+- `special_hours_coming` : les horaires exceptionnels, à partir d'aujourd'hui. Une fermeture porte `closed: true` et des heures `null`. Une ouverture exceptionnelle porte ses heures ; `end_date` n'est renseignée que pour une plage qui finit le lendemain, après minuit.
+
+<CodeGroup>
+
+```bash curl
+curl https://app.lecommis.fr/api/v1/establishments/au-bistrot/hours \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const res = await fetch(
+  "https://app.lecommis.fr/api/v1/establishments/au-bistrot/hours",
+  { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } }
+);
+const hours = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 200
+{
+  "content_revision": 67,
+  "business_hours_summary": "Ouvert du jeudi au samedi, de 19h à 23h",
+  "business_hours": [
+    { "open_day": "Jeudi", "open_time": "19:00", "close_day": "Jeudi", "close_time": "23:00" },
+    { "open_day": "Vendredi", "open_time": "19:00", "close_day": "Vendredi", "close_time": "23:00" },
+    { "open_day": "Samedi", "open_time": "19:00", "close_day": "Samedi", "close_time": "23:00" }
+  ],
+  "special_hours_coming": [
+    { "start_date": "2026-12-25", "end_date": null, "open_time": null, "close_time": null, "closed": true },
+    { "start_date": "2026-12-31", "end_date": "2027-01-01", "open_time": "19:00", "close_time": "02:00", "closed": false }
+  ]
+}
+```
+
+Ici, l'établissement est fermé le 25 décembre, et ouvert le 31 décembre de 19 h à 2 h du matin.
+
+<Tip>
+  Pour un affichage simple, `business_hours_summary` suffit. Pour un affichage jour par jour ou une mention « ouvert maintenant », partez de `business_hours`, puis appliquez `special_hours_coming` aux dates concernées.
+</Tip>
+
+Les horaires ne dépendent pas de la langue : cette route ne lit pas `?locale`.
+
+## Refus
+
+Ces routes ne refusent que pour les raisons communes à toute l'API : clé, abonnement, quotas, ou un `slug` qui ne désigne pas l'établissement de la clé (`404`). Voir [Erreurs](/api/errors).

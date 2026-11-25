@@ -1,0 +1,105 @@
+---
+title: "Vérifier la signature"
+description: "Les en-têtes reçus, le secret de signature et le calcul HMAC-SHA256 à vérifier sur chaque requête."
+---
+
+Chaque requête du webhook est signée avec le secret de signature. Vérifiez la signature avant tout traitement : elle prouve que la requête vient de Le Commis et que son corps n'a pas été modifié.
+
+## En-têtes reçus
+
+| En-tête | Valeur |
+| --- | --- |
+| `X-LeCommis-Signature` | La signature, au format `sha256=<hex>`. |
+| `X-LeCommis-Timestamp` | L'heure de l'envoi, en secondes depuis le 1er janvier 1970 (UTC). Elle change à chaque tentative. |
+| `X-LeCommis-Delivery` | L'identifiant de la livraison (`lc_dlv_…`), le même que `delivery_id` dans le corps. Il ne change pas d'une tentative à l'autre. |
+| `Content-Type` | `application/json` |
+| `User-Agent` | `LeCommis-Webhook/1.0` |
+
+## Le secret de signature
+
+Le secret commence par `lc_whsec_`. Chaque webhook a le sien, créé à son activation. Il s'affiche, masqué, dans la carte **Webhook sortant** de la page **Clés API et intégration MCP** : **Révéler** l'affiche, **Copier** le copie.
+
+Rangez-le dans les secrets de votre serveur, à côté de la clé du site : ce sont deux secrets distincts.
+
+### Changer le secret
+
+Cliquez sur **Régénérer**, puis confirmez. Le nouveau secret signe aussitôt tous les envois, y compris les nouvelles tentatives d'une livraison en cours. Copiez-le et déployez-le sur votre serveur sans attendre.
+
+Les requêtes reçues entre le clic et votre déploiement ne passent pas votre vérification. Une fois le nouveau secret en place, comparez `content_revision` à la valeur que vous gardez, et relisez l'API si elle a augmenté.
+
+Changez le secret dès que vous soupçonnez une fuite.
+
+## Le calcul
+
+La signature est un HMAC-SHA256, en hexadécimal, préfixé par `sha256=`. La clé du HMAC est le secret entier, préfixe `lc_whsec_` compris. La chaîne signée réunit l'en-tête `X-LeCommis-Timestamp`, un point, et le corps brut de la requête :
+
+```text
+chaîne signée = "{X-LeCommis-Timestamp}.{corps brut}"
+signature     = "sha256=" + hex(HMAC_SHA256(secret, chaîne signée))
+```
+
+<Warning>
+  Signez le corps brut, tel qu'il est reçu. Un corps relu puis réécrit en JSON change d'octets et la signature ne correspond plus. Lisez le corps brut avant que votre framework ne le transforme.
+</Warning>
+
+## Vérifier une requête
+
+<Steps>
+  <Step title="Lire le corps brut et les en-têtes">
+    Le corps brut, `X-LeCommis-Signature` et `X-LeCommis-Timestamp`.
+  </Step>
+  <Step title="Refuser une requête trop ancienne">
+    Si l'heure de `X-LeCommis-Timestamp` s'écarte de plus de 5 minutes de l'heure de votre serveur, refusez la requête : c'est peut-être un rejeu. Chaque nouvelle tentative porte une heure neuve et passe ce contrôle.
+  </Step>
+  <Step title="Calculer la signature attendue">
+    Le HMAC-SHA256 de `"{timestamp}.{corps brut}"` avec votre secret, préfixé par `sha256=`.
+  </Step>
+  <Step title="Comparer à temps constant">
+    Comparez votre valeur à `X-LeCommis-Signature` avec une fonction à temps constant, jamais avec `==`.
+  </Step>
+</Steps>
+
+```js JavaScript (Node.js)
+import crypto from "node:crypto";
+
+const TOLERANCE_SECONDS = 5 * 60;
+
+// rawBody : le corps tel que reçu (Buffer ou chaîne), avant tout parsing JSON.
+export function isValidLeCommisRequest(rawBody, headers, secret) {
+  const timestamp = headers["x-lecommis-timestamp"] ?? "";
+  const signature = headers["x-lecommis-signature"] ?? "";
+
+  const age = Math.abs(Date.now() / 1000 - Number(timestamp));
+  if (!timestamp || !Number.isFinite(age) || age > TOLERANCE_SECONDS) return false;
+
+  const expected =
+    "sha256=" +
+    crypto.createHmac("sha256", secret).update(`${timestamp}.${rawBody}`).digest("hex");
+
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signature);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+```
+
+Si la vérification échoue, répondez `401` et ne traitez rien. Le Commis ne réessaie pas après un `401` : voir [Livraison et nouvelles tentatives](/api/webhooks/delivery).
+
+Le récepteur complet, qui utilise cette vérification, est dans le guide [Tenir un site à jour](/guides/keep-site-updated).
+
+## Tester sans attendre un changement
+
+Le bouton **Envoyer un test** envoie une requête signée à votre adresse de réception : voir [Événements](/api/webhooks/events). Pour un récepteur qui tourne sur votre poste, signez vous-même une requête :
+
+```bash curl
+SECRET="lc_whsec_…"
+BODY='{"delivery_id":"lc_dlv_local","type":"establishment.webhook_test","created_at":"2026-11-17T10:05:00+01:00","data":{"establishment_slug":"au-bistrot","content_revision":67,"changed_resources":[]}}'
+TS=$(date +%s)
+SIG=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')
+
+curl -X POST "http://localhost:3000/webhooks/lecommis" \
+  -H "Content-Type: application/json" \
+  -H "X-LeCommis-Timestamp: $TS" \
+  -H "X-LeCommis-Delivery: lc_dlv_local" \
+  -H "X-LeCommis-Signature: sha256=$SIG" \
+  --data-raw "$BODY"
+```

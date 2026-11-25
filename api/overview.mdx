@@ -1,0 +1,107 @@
+---
+title: "Vue d'ensemble"
+description: "L'adresse de base de l'API Le Commis, la clé et le niveau que demande chaque ressource, et les conventions communes à toutes les routes."
+---
+
+L'API Le Commis répond en JSON. Elle s'appelle depuis votre serveur, avec une clé dans l'en-tête `Authorization: Bearer`.
+
+## Adresse de base
+
+```text
+https://app.lecommis.fr/api/v1
+```
+
+Le chemin d'une route s'y ajoute, par exemple `/establishments/au-bistrot` pour la fiche de l'établissement `au-bistrot`. Dans cette documentation, `…` abrège l'adresse de l'établissement : `GET …/menus` désigne `https://app.lecommis.fr/api/v1/establishments/au-bistrot/menus`.
+
+## Les ressources
+
+Deux sortes de clés ouvrent l'API : la **clé du site**, qui lit ce que le site de l'établissement montre, et la **clé personnelle**, qui agit pour une personne de l'établissement, avec ses droits. Elles sont décrites dans [Clés et niveaux](/api/authentication).
+
+| Ressource | Clé | Niveau pour lire | Niveau pour écrire | Droit Le Commis |
+| --- | --- | --- | --- | --- |
+| [Fiche et horaires](/api/establishment) | Clé du site ou clé personnelle | `read` | — | Voir l'établissement |
+| [Menus](/api/menus/overview) | Clé du site ou clé personnelle | `read` | — | Voir les menus |
+| [Comptes connectés](/api/accounts) | Clé personnelle | `read` | — | Voir l'établissement ; Créer une publication pour les options de publication TikTok |
+| [Médias](/api/media) | Clé personnelle | — | `draft` | Créer une publication |
+| [Publications](/api/posts/overview) | Clé personnelle | `read` | `draft` pour créer un brouillon, `write` pour tout le reste | Voir les publications pour lire ; Créer, Modifier ou Supprimer une publication selon l'action |
+
+- **Le niveau** ne vaut que pour une clé personnelle. Il est un minimum : un niveau plus haut convient aussi, et toute clé personnelle lit. Une action au-dessus du niveau de la clé répond `403` `insufficient_scope`.
+- **Le droit** est la permission que la personne de la clé doit avoir dans Le Commis. Sans lui, la requête répond `403` `forbidden`. « Gestion complète des publications » donne tous les droits sur les publications. Le droit de chaque action sur une publication est donné avec l'action, dans [Créer des publications](/api/posts/create) et [Modifier, programmer, publier](/api/posts/lifecycle).
+- **La clé du site** n'a ni niveau ni droit : elle lit la fiche, les horaires et les menus, et rien d'autre. Sur une autre route, elle répond `401`.
+
+Deux pages du groupe API ne demandent aucune clé : les [liens vers les fichiers du menu](/api/menus/file-links), à coller dans une page web, et les [webhooks](/api/webhooks/overview), que Le Commis envoie à votre serveur.
+
+## Conventions communes
+
+### Format
+
+Envoyez un corps en JSON, avec l'en-tête `Content-Type: application/json`. L'envoi d'un média accepte aussi `multipart/form-data`.
+
+La réponse est la ressource elle-même, à la racine du JSON, sans enveloppe. Une liste est rangée sous son nom : `menus`, `external_profiles`, `posts`. La suppression d'une publication répond `204`, sans corps.
+
+Les messages d'erreur sont en anglais, sous une [forme unique](/api/errors).
+
+### L'établissement par son slug
+
+Chaque chemin désigne l'établissement par son **slug** (`au-bistrot`), lu à la fin de l'**URL de l'API** sur la page des clés de Le Commis. Le slug doit être celui de l'établissement de la clé : un autre slug répond `404` `not_found`.
+
+### Dates et heures
+
+| Valeur | Forme | Exemple |
+| --- | --- | --- |
+| Date et heure | ISO 8601, avec le décalage horaire | `2026-11-17T11:00:00+01:00` |
+| Date | `AAAA-MM-JJ` | `2026-11-17` |
+| Heure d'un horaire | `HH:MM` | `11:30` |
+
+Les dates et heures rendues sont à l'heure de Paris. Celles que vous envoyez doivent porter leur fuseau (`+01:00` ou `Z`) : sans lui, la requête répond `422` `invalid_parameter`.
+
+### Champs sans valeur
+
+Un champ sans valeur est rendu avec `null` : il n'est pas omis. Prévoyez ce cas dans votre code et dans votre affichage. L'[API Reference](/api-reference/establishment/get-establishment) dit quels champs peuvent valoir `null`.
+
+### Champs inconnus
+
+Un champ inconnu dans le corps est ignoré, sans erreur. Un nom mal écrit (`scheduled_for` au lieu de `scheduled_at`) n'est donc pas signalé : relisez la réponse pour vérifier ce qui a été enregistré. Pour créer ou modifier une publication, un corps qui ne porte aucun des champs attendus répond `422` `invalid_parameter`.
+
+Dans l'autre sens, prévoyez un cas par défaut pour une valeur que votre code ne connaît pas dans un champ à liste de valeurs. Pour les codes d'erreur, voir [Lire une erreur](/api/errors#lire-une-erreur).
+
+### Pagination
+
+La liste des publications se lit par pages. Les autres listes rendent tout en une réponse.
+
+| Dans l'adresse | Ce qu'il fait |
+| --- | --- |
+| `page` | Le numéro de la page, à partir de `1`. `1` par défaut. |
+| `limit` | Le nombre d'éléments par page. `20` par défaut, `50` au plus : une valeur plus grande est ramenée à `50`. |
+
+Une valeur qui n'est pas un entier positif répond `422` `invalid_parameter`, avec son nom dans `field`. La réponse donne `total` (le nombre d'éléments qui répondent aux filtres), `page` et `pages`. Au-delà de la dernière page, la liste est vide.
+
+<CodeGroup>
+
+```bash curl
+curl "https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts?page=2&limit=50" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY"
+```
+
+```js JavaScript
+const posts = [];
+let page = 1;
+let pages = 1;
+
+do {
+  const res = await fetch(
+    `https://app.lecommis.fr/api/v1/establishments/au-bistrot/posts?page=${page}&limit=50`,
+    { headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` } },
+  );
+  const body = await res.json();
+  posts.push(...body.posts);
+  pages = body.pages;
+  page += 1;
+} while (page <= pages);
+```
+
+</CodeGroup>
+
+## Les champs
+
+Chaque route, ce qu'elle accepte et chaque champ de ses réponses sont dans l'onglet **API Reference**. Le contenu des menus existe en français et en anglais : voir [Langues](/api/languages). Les quotas de requêtes sont sur la page [Quotas](/api/rate-limits).

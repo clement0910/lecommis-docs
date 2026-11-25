@@ -1,0 +1,159 @@
+---
+title: "Médias"
+description: "Envoyer une image, par fichier ou par adresse, puis la joindre à une ou plusieurs publications."
+---
+
+Une image entre par une seule route : [`POST …/media`](/api-reference/media/upload-media). Elle rend un `id`, que vous passez ensuite dans `media` pour [créer](/api/posts/create) ou [modifier](/api/posts/lifecycle#modifier) une publication.
+
+<Info>
+  **Clé et niveau.** Une clé personnelle de niveau `draft` ou `write`. L'envoi demande le droit « Créer une publication ». Voir [Clés et niveaux](/api/authentication).
+</Info>
+
+## Envoyer un fichier ou une adresse
+
+Deux façons d'envoyer une image :
+
+- **Un fichier**, dans le champ `file` d'un corps `multipart/form-data`.
+- **Une adresse**, dans le champ `url` d'un corps JSON : Le Commis télécharge l'image et la garde. L'adresse n'est pas conservée.
+
+Si les deux sont envoyés, le fichier est pris.
+
+<CodeGroup>
+
+```bash curl (fichier)
+curl -X POST "https://app.lecommis.fr/api/v1/establishments/au-bistrot/media" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -F "file=@plat-du-jour.jpg"
+```
+
+```bash curl (adresse)
+curl -X POST "https://app.lecommis.fr/api/v1/establishments/au-bistrot/media" \
+  -H "Authorization: Bearer $LECOMMIS_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "url": "https://exemple.fr/photos/plat-du-jour.jpg" }'
+```
+
+```js JavaScript (fichier)
+import { readFile } from "node:fs/promises";
+
+const form = new FormData();
+form.append("file", new Blob([await readFile("plat-du-jour.jpg")]), "plat-du-jour.jpg");
+
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/media", {
+  method: "POST",
+  headers: { Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}` },
+  body: form,
+});
+const media = await res.json();
+```
+
+```js JavaScript (adresse)
+const res = await fetch("https://app.lecommis.fr/api/v1/establishments/au-bistrot/media", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.LECOMMIS_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ url: "https://exemple.fr/photos/plat-du-jour.jpg" }),
+});
+const media = await res.json();
+```
+
+</CodeGroup>
+
+```json Réponse 201
+{
+  "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e",
+  "url": "https://assets.lecommis.fr/gx6zb3zv77knakfkwl5l9knpj663",
+  "content_type": "image/jpeg"
+}
+```
+
+<Note>
+  Avec un fichier, laissez votre client HTTP écrire l'en-tête `Content-Type` du corps `multipart/form-data` : il y ajoute la séparation des parties.
+</Note>
+
+## Formats et taille
+
+- **PNG, JPEG, WEBP ou HEIC**, 20 Mo au plus.
+- Le format se lit dans le contenu du fichier : ni l'extension du nom, ni le type annoncé par votre client ou par le serveur de l'adresse ne comptent.
+- Une adresse doit être en `https` et mener à un serveur public. Les redirections sont suivies, trois au plus.
+
+Chaque plateforme a ensuite ses propres exigences, vérifiées quand l'image est jointe à une publication, pas à l'envoi :
+
+| Plateforme | Exigence |
+| --- | --- |
+| Google | Une image PNG ou JPEG. |
+| Instagram | Pour une publication de type `post`, une image entre le format 4:5 et le format 1,91:1. |
+
+Ce qu'une plateforme refuse est listé plus bas, dans [Les refus](#les-refus).
+
+## Utiliser l'`id`
+
+L'`id` rendu est opaque : gardez-le tel quel. Passez-le dans `media`, sous forme d'objet :
+
+```json
+{
+  "mode": "draft",
+  "content": "Le plat du jour est arrivé !",
+  "external_profile_ids": [12],
+  "media": [{ "id": "eyJfcmFpbHMiOnsiZGF0YSI6NDgxMiwicHVyIjoibWVkaWFfNyJ9fQ==--5f0c2a9d1b7e" }]
+}
+```
+
+- **Réutilisable.** Le même `id` peut servir à autant de publications que voulu. Envoyez l'image une fois, même pour plusieurs comptes.
+- **Propre à l'établissement.** L'`id` ne vaut que pour l'établissement qui l'a reçu. Ailleurs, il est refusé par `invalid_parameter`, avec `field: "media[0].id"`.
+- **Se renvoie tel quel.** Les objets `media` lus sur une publication, ou rendus par l'envoi, peuvent être renvoyés sans changement : seul `id` est lu, les autres champs sont ignorés.
+- **Une liste d'objets.** Une liste de textes (`["…"]`) ou un objet seul sont refusés par `invalid_parameter`.
+
+<Warning>
+  **Un média jamais joint peut être supprimé après 72 h.** Joignez l'image à une publication, même un brouillon, dans les 72 h qui suivent l'envoi.
+</Warning>
+
+## Un carrousel
+
+Plusieurs images dans `media` forment un carrousel. Elles y paraissent dans l'ordre où vous les avez envoyées : **envoyez les images dans l'ordre du carrousel**.
+
+## Les refus
+
+### À l'envoi
+
+Un envoi refusé répond `422`, et rien n'est gardé. `field` vaut `file` ou `url`, selon d'où vient l'image.
+
+| `code` | Ce qu'il veut dire |
+| --- | --- |
+| `media_too_large` | L'image dépasse 20 Mo. |
+| `media_unsupported_type` | Le fichier n'est pas une image PNG, JPEG, WEBP ou HEIC, une vidéo par exemple. |
+| `media_invalid_url` | L'adresse n'est pas une adresse `https`. |
+| `media_fetch_failed` | L'image n'a pas pu être téléchargée depuis cette adresse. |
+| `media_blocked_host` | L'adresse ne mène pas à un serveur public. |
+| `invalid_parameter` | Ni fichier ni adresse : `field` vaut `file`. |
+
+```json Réponse 422
+{
+  "code": "media_too_large",
+  "message": "The image must be at most 20 MB",
+  "field": "file"
+}
+```
+
+### Quand l'image est jointe à une publication
+
+Les exigences d'une plateforme sont des règles de publication. Elles refusent la création en `schedule` ou en `publish` (`422` `validation_failed`, une entrée par refus dans `errors`), et apparaissent dans les `blockers` d'un brouillon.
+
+<Note>
+  Dans ces refus, le champ s'appelle `medias`, et non `media` comme dans votre requête : `field: "medias"`.
+</Note>
+
+| `errors[].code` | Ce qu'il veut dire |
+| --- | --- |
+| `content_type_rejected` | La plateforme n'accepte pas ce format d'image (Google : PNG ou JPEG seulement). |
+| `image_ratio_rejected` | Le format de l'image est hors des bornes de la plateforme (Instagram : entre 4:5 et 1,91:1). |
+| `above_maximum` | Trop d'images pour ce type de publication sur cette plateforme. |
+| `below_minimum` | Pas assez d'images pour ce type de publication. |
+
+Le nombre d'images admis par plateforme est dans [Créer des publications](/api/posts/create#ce-que-chaque-plateforme-accepte).
+
+## Quota
+
+Les envois d'images ont un quota par clé, en plus des quotas communs : voir [Quotas](/api/rate-limits).

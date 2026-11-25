@@ -1,0 +1,79 @@
+---
+title: "Livraison et nouvelles tentatives"
+description: "Quand Le Commis envoie le webhook, ce qu'il fait d'une réponse en échec, et qui est prévenu."
+---
+
+Le Commis livre chaque événement au moins une fois. Votre serveur peut donc recevoir deux fois la même livraison, et une livraison peut réunir plusieurs changements.
+
+## Regroupement sur 30 secondes
+
+Un premier changement prépare une livraison, envoyée 30 secondes plus tard. Les changements faits avant cet envoi la rejoignent :
+
+- `changed_resources` réunit toutes les ressources modifiées ;
+- `content_revision` prend la dernière valeur ;
+- `created_at` garde la date du premier changement.
+
+Par exemple, si quelqu'un modifie les horaires puis un menu dans la même minute, votre serveur peut recevoir une seule livraison avec `"changed_resources": ["business_hours", "menus"]`.
+
+Un changement fait après le départ de l'envoi prépare une nouvelle livraison. Quand la première est réessayée, elle peut arriver après la seconde : ne remplacez jamais la `content_revision` que vous gardez par une valeur plus petite.
+
+## Réponses et nouvelles tentatives
+
+| Ce que reçoit Le Commis | Ce qu'il fait |
+| --- | --- |
+| Une réponse `2xx` | La livraison est faite. |
+| Une réponse `429` ou `5xx` | Il réessaie. |
+| Pas de réponse dans les [délais](/api/webhooks/overview), connexion refusée ou coupée | Il réessaie. |
+| Une réponse `3xx` | Échec, sans nouvelle tentative : Le Commis ne suit pas les redirections. |
+| Une autre réponse `4xx` (`400`, `401`, `403`, `404`…) | Échec, sans nouvelle tentative. |
+| Un nom de domaine introuvable, ou une adresse privée ou interne | Échec, sans nouvelle tentative. |
+
+<Warning>
+  Un `401` arrête la livraison. Répondez `401` seulement quand la [signature](/api/webhooks/signature) est fausse. Pour une panne passagère de votre côté, répondez `503` : Le Commis réessaiera.
+</Warning>
+
+## Délais des nouvelles tentatives
+
+Une livraison a jusqu'à 5 tentatives. Chaque délai court à partir de l'échec de la tentative précédente.
+
+| Tentative | Quand elle part |
+| --- | --- |
+| 1 | 30 secondes après le premier changement |
+| 2 | Environ 3 secondes après l'échec de la tentative 1 |
+| 3 | Entre 18 et 21 secondes après l'échec de la tentative 2 |
+| 4 | Entre 1 min 23 et 1 min 36 après l'échec de la tentative 3 |
+| 5 | Entre 4 min 18 et 4 min 57 après l'échec de la tentative 4 |
+
+La dernière tentative part donc environ 6 à 7 minutes après la première, plus le temps des requêtes elles-mêmes. Chaque tentative porte le même `delivery_id` et le même corps, avec une heure et une signature neuves.
+
+## Dédupliquer par `delivery_id`
+
+Une même livraison peut arriver plusieurs fois, par exemple quand votre serveur l'a traitée mais a répondu après le délai de 5 secondes. Gardez les `delivery_id` déjà traités, ou l'en-tête `X-LeCommis-Delivery` qui porte la même valeur. Quand un identifiant revient, répondez `2xx` sans refaire le travail.
+
+Toutes les tentatives d'une livraison tiennent en quelques minutes : garder les identifiants 24 heures suffit largement. Le guide [Tenir un site à jour](/guides/keep-site-updated) montre la déduplication dans un récepteur complet.
+
+## Qui est prévenu d'un échec
+
+Une livraison échoue pour de bon après sa cinquième tentative, ou tout de suite quand la réponse n'est pas réessayée. Le Commis prévient alors le gérant (rôle Gérant) :
+
+- par une notification dans Le Commis, « Webhook en échec — Au Bistrot », avec le message « La livraison du webhook vers … a échoué. » ;
+- par une notification sur son téléphone, s'il a connecté Pushover dans ses préférences de notification et n'a pas déjà vu la notification dans Le Commis.
+
+Cette notification ne se désactive pas. L'événement de test n'en déclenche jamais : son résultat s'affiche directement sur l'écran.
+
+Une livraison en échec n'est pas renvoyée. Après avoir corrigé votre serveur, comparez `content_revision` à la valeur que vous gardez, et relisez l'API si elle a augmenté.
+
+## Suivre les livraisons
+
+La carte **Webhook sortant**, sur la page **Clés API et intégration MCP**, montre :
+
+- **État** : « Actif » ou « Désactivé », la dernière livraison réussie, et le dernier échec avec sa raison, par exemple « Le serveur distant a répondu avec le statut HTTP 500 » ;
+- **Dernières livraisons** : les dix dernières, chacune avec son événement (« Contenu mis à jour » ou « Test de webhook »), son statut, le code HTTP reçu, et le nombre de tentatives quand il y en a eu plusieurs.
+
+| Statut | Ce qu'il veut dire |
+| --- | --- |
+| En attente | La livraison attend la fin des 30 secondes de regroupement. |
+| En cours d'envoi | Une tentative est en cours. |
+| Livrée | Votre serveur a répondu `2xx`. |
+| Échouée | La dernière tentative a échoué. Une nouvelle tentative suit quand l'échec se réessaie et qu'il en reste. |
+| Annulée | Le webhook a été désactivé avant l'envoi ou avant une nouvelle tentative. |

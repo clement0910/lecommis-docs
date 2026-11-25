@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 275" style="color:#1b2123" fill="none" stroke="currentColor" stroke-width="1.4" font-size="12" font-family="Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>Le parcours d'une publication : brouillon, programmée, en cours d'envoi, puis publiée ou en échec</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor" stroke="none"/>
+    </marker>
+  </defs>
+
+  <rect x="20" y="105" width="120" height="50" rx="8"/>
+  <rect x="250" y="105" width="120" height="50" rx="8"/>
+  <rect x="480" y="105" width="120" height="50" rx="8"/>
+  <rect x="720" y="45" width="120" height="50" rx="8"/>
+  <rect x="720" y="165" width="120" height="50" rx="8" stroke="#e5484d"/>
+
+  <g stroke="none" fill="currentColor" text-anchor="middle">
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
+      <text x="80" y="127">draft</text>
+      <text x="310" y="127">scheduled</text>
+      <text x="540" y="127">publishing</text>
+      <text x="780" y="67">published</text>
+      <text x="780" y="187" fill="#e5484d">failed</text>
+    </g>
+    <g font-size="11" opacity="0.65">
+      <text x="80" y="144">Brouillon</text>
+      <text x="310" y="144">Programmée</text>
+      <text x="540" y="144">En cours d'envoi</text>
+      <text x="780" y="84">Publiée</text>
+      <text x="780" y="204">Échec</text>
+    </g>
+    <text x="195" y="114">programmer</text>
+    <text x="195" y="158">déprogrammer</text>
+    <text x="310" y="52">publier maintenant</text>
+    <text x="330" y="16">retirer</text>
+    <text x="425" y="122">l'heure arrive</text>
+    <text x="652" y="86">envoi réussi</text>
+    <text x="652" y="180">envoi refusé</text>
+    <text x="535" y="262">reprogrammer</text>
+  </g>
+
+  <g marker-end="url(#arrow)">
+    <path d="M140,122 L249,122"/>
+    <path d="M250,140 L141,140"/>
+    <path d="M100,105 C100,45 520,45 520,104"/>
+    <path d="M720,62 C560,5 60,5 60,104"/>
+    <path d="M760,215 C760,262 310,262 310,156"/>
+    <g stroke-dasharray="5 4">
+      <path d="M370,130 L479,130"/>
+      <path d="M600,120 L719,78"/>
+      <path d="M600,140 L719,182"/>
+    </g>
+  </g>
+</svg>
