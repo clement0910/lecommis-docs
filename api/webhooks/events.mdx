@@ -35,7 +35,7 @@ Le Commis l'envoie quand la fiche, les horaires, un menu diffusé sur le web ou 
 
 | Valeur de `changed_resources` | Ce qui a changé | Route à relire |
 | --- | --- | --- |
-| `profile` | La fiche : description, description courte, catégorie publique ou site web | [`GET /api/v1/establishments/{slug}`](/api-reference/establishment/get-establishment) |
+| `profile` | La fiche : description, description courte, catégorie publique, site web ou logo | [`GET /api/v1/establishments/{slug}`](/api-reference/establishment/get-establishment) |
 | `business_hours` | Les horaires habituels | [`GET /api/v1/establishments/{slug}/hours`](/api-reference/hours/get-hours) |
 | `special_hours` | Les horaires exceptionnels, ajoutés ou supprimés | [`GET /api/v1/establishments/{slug}/hours`](/api-reference/hours/get-hours) |
 | `menus` | Les menus diffusés sur le web | [`GET /api/v1/establishments/{slug}/menus`](/api-reference/menus/list-menus), puis le [détail d'un menu](/api-reference/menus/get-menu) si votre site l'affiche |

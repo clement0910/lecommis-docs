@@ -49,30 +49,55 @@ paths:
           description: Clé API invalide
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit de lire cette ressource
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/external_profiles":
@@ -103,30 +128,55 @@ paths:
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/external_profiles/{id}/publishing_options":
@@ -167,48 +217,90 @@ paths:
           description: TikTok ne rend pas les options
           content:
             application/json:
+              examples:
+                invalid_profile:
+                  value:
+                    code: invalid_profile
+                    message: The account is no longer available (inactive or disconnected);
+                      reconnect it, then try again.
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '502':
           description: TikTok injoignable
           content:
             application/json:
+              examples:
+                platform_unavailable:
+                  value:
+                    code: platform_unavailable
+                    message: The platform could not be reached. A publication may
+                      or may not have been sent; check the post before trying again.
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '500':
           description: Erreur de notre côté
           content:
             application/json:
+              examples:
+                internal_error:
+                  value:
+                    code: internal_error
+                    message: Internal error
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Compte introuvable, ou sans options de publication
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/hours":
@@ -237,30 +329,55 @@ paths:
           description: Clé API invalide
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit de lire cette ressource
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/media":
@@ -298,48 +415,118 @@ paths:
           description: Envoi refusé, rien n'est rangé
           content:
             application/json:
+              examples:
+                invalid_parameter:
+                  value:
+                    code: invalid_parameter
+                    message: Send a file, or the url of an image to import
+                    field: file
+                media_unsupported_type:
+                  value:
+                    code: media_unsupported_type
+                    message: The image must be a PNG, JPEG, WEBP or HEIC file
+                    field: file
+                media_too_large:
+                  value:
+                    code: media_too_large
+                    message: The image must be at most 20 MB
+                    field: file
+                media_invalid_url:
+                  value:
+                    code: media_invalid_url
+                    message: The url must be an https address
+                    field: url
+                media_fetch_failed:
+                  value:
+                    code: media_fetch_failed
+                    message: The image could not be downloaded from this url
+                    field: url
+                media_blocked_host:
+                  value:
+                    code: media_blocked_host
+                    message: The url must point to a public address
+                    field: url
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '500':
           description: Erreur de notre côté
           content:
             application/json:
+              examples:
+                internal_error:
+                  value:
+                    code: internal_error
+                    message: Internal error
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '400':
           description: Corps illisible
           content:
             application/json:
+              examples:
+                invalid_json:
+                  value:
+                    code: invalid_json
+                    message: The request body is not valid JSON
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
       requestBody:
@@ -387,30 +574,55 @@ paths:
           description: Clé API invalide
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit de lire cette ressource
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/menus/{menu_type_slug}":
@@ -455,30 +667,55 @@ paths:
           description: Clé API invalide
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit de lire cette ressource
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Type de menu introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/posts":
@@ -576,36 +813,67 @@ paths:
           description: Paramètre invalide
           content:
             application/json:
+              examples:
+                invalid_parameter:
+                  value:
+                    code: invalid_parameter
+                    message: from must be a date (YYYY-MM-DD)
+                    field: from
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Établissement introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
     post:
@@ -667,28 +935,68 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/ApiError"
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
         '400':
           description: Corps illisible
           content:
             application/json:
+              examples:
+                invalid_json:
+                  value:
+                    code: invalid_json
+                    message: The request body is not valid JSON
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
+              schema:
+                "$ref": "#/components/schemas/ApiError"
+        '404':
+          description: Établissement introuvable
+          content:
+            application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
       requestBody:
@@ -755,30 +1063,55 @@ paths:
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
     patch:
@@ -849,36 +1182,70 @@ paths:
           description: Corps illisible
           content:
             application/json:
+              examples:
+                invalid_json:
+                  value:
+                    code: invalid_json
+                    message: The request body is not valid JSON
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
       requestBody:
@@ -940,30 +1307,59 @@ paths:
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/posts/{id}/schedule":
@@ -1030,36 +1426,70 @@ paths:
           description: Corps illisible
           content:
             application/json:
+              examples:
+                invalid_json:
+                  value:
+                    code: invalid_json
+                    message: The request body is not valid JSON
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
       requestBody:
@@ -1144,30 +1574,59 @@ paths:
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
   "/api/v1/establishments/{establishment_slug}/posts/{id}/publication":
@@ -1305,42 +1764,82 @@ paths:
           description: Plateforme injoignable
           content:
             application/json:
+              examples:
+                platform_unavailable:
+                  value:
+                    code: platform_unavailable
+                    message: The platform could not be reached. A publication may
+                      or may not have been sent; check the post before trying again.
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '500':
           description: Erreur de notre côté
           content:
             application/json:
+              examples:
+                internal_error:
+                  value:
+                    code: internal_error
+                    message: Internal error
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
     delete:
@@ -1444,42 +1943,82 @@ paths:
           description: Plateforme injoignable
           content:
             application/json:
+              examples:
+                platform_unavailable:
+                  value:
+                    code: platform_unavailable
+                    message: The platform could not be reached. A publication may
+                      or may not have been sent; check the post before trying again.
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '500':
           description: Erreur de notre côté
           content:
             application/json:
+              examples:
+                internal_error:
+                  value:
+                    code: internal_error
+                    message: Internal error
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '401':
           description: Clé API absente, invalide, ou clé du site
           content:
             application/json:
+              examples:
+                unauthorized:
+                  value:
+                    code: unauthorized
+                    message: Missing or invalid API key
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '402':
           description: Abonnement de l'établissement terminé
           content:
             application/json:
+              examples:
+                subscription_required:
+                  value:
+                    code: subscription_required
+                    message: Subscription required
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '403':
           description: Clé personnelle sans le droit ou le niveau voulu
           content:
             application/json:
+              examples:
+                forbidden:
+                  value:
+                    code: forbidden
+                    message: Forbidden
+                insufficient_scope:
+                  value:
+                    code: insufficient_scope
+                    message: This API key does not have the level this action requires
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '429':
           description: Quota de requêtes dépassé
           content:
             application/json:
+              examples:
+                rate_limited:
+                  value:
+                    code: rate_limited
+                    message: Rate limit exceeded
               schema:
                 "$ref": "#/components/schemas/ApiError"
         '404':
           description: Publication introuvable
           content:
             application/json:
+              examples:
+                not_found:
+                  value:
+                    code: not_found
+                    message: Not found
               schema:
                 "$ref": "#/components/schemas/ApiError"
 components:
@@ -1487,11 +2026,8 @@ components:
     api_key:
       type: http
       scheme: bearer
-      description: 'Clé API, dans l''en-tête `Authorization: Bearer <clé>`. La clé
-        du site lit ce que le site montre. Les routes qui agissent pour une personne
-        demandent une clé personnelle : elle porte les droits de cette personne, et
-        son niveau (`read`, `draft`, `write`) borne ce qu''elle peut faire. Chaque
-        route dit la clé qu''elle demande. Une clé doit rester côté serveur.'
+      description: 'Clé API, dans l''en-tête `Authorization: Bearer <clé>`. Chaque
+        route dit la clé et le niveau qu''elle demande.'
   schemas:
     InstagramSettings:
       type: object
