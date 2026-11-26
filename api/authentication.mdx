@@ -36,7 +36,7 @@ Une clé appartient à **un seul établissement**. L'établissement vient de la 
 | | Clé du site | Clé personnelle |
 | --- | --- | --- |
 | Préfixe | `lc_…` | `lcp_…` |
-| Ce qu'elle ouvre | La fiche, les horaires et les menus | Toutes les routes de l'API, avec les droits de sa personne, et l'[assistant](/assistant/overview) |
+| Ce qu'elle ouvre | La fiche, les horaires et les menus | Toutes les routes de l'API, avec les droits de sa personne, et le [serveur MCP](/assistant/overview) |
 | À qui elle appartient | À l'établissement | À la personne qui l'a créée |
 | Quand une personne quitte l'équipe | Elle continue de marcher | Elle cesse de marcher |
 | Niveau | Aucun | `read`, `draft` ou `write` |
@@ -66,7 +66,7 @@ Chaque clé personnelle porte un niveau, choisi à sa création. Le niveau borne
 
 Une action au-dessus du niveau de la clé répond `403` `insufficient_scope`. Le niveau que demande chaque ressource est donné dans la [vue d'ensemble](/api/overview#les-ressources), et chaque page de ressource le rappelle.
 
-Le niveau vaut aussi pour l'assistant branché avec la clé : voir [ce que l'assistant sait faire](/assistant/tools).
+Le niveau vaut aussi pour l'assistant branché avec la clé sur le serveur MCP : voir ses [outils](/assistant/tools).
 
 ## Une clé reste côté serveur
 

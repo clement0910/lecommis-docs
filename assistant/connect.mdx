@@ -1,15 +1,19 @@
 ---
-title: "Brancher votre assistant"
-description: "Créer une clé personnelle dans Le Commis, choisir son niveau et la donner à votre assistant IA."
+title: "Brancher un client"
+description: "Créer une clé personnelle dans Le Commis, puis ajouter le serveur MCP à Hermes, Claude Code, Codex ou un autre client MCP."
 ---
 import CreateKey from '/snippets/create-key.mdx'
 
-Pour brancher votre assistant IA sur Le Commis, vous créez une clé personnelle, puis vous donnez à votre assistant trois informations : un nom, l'adresse du serveur de Le Commis et cette clé.
+Pour brancher votre assistant IA sur le serveur MCP de Le Commis, vous créez une clé personnelle, puis vous donnez à votre assistant trois informations : un nom, l'adresse du serveur et cette clé.
+
+```text Adresse du serveur
+https://app.lecommis.fr/mcp
+```
 
 ## Avant de commencer
 
 - **Vous devez pouvoir utiliser l'assistant dans Le Commis.**
-- **Votre assistant doit accepter un serveur MCP** ajouté par une adresse et une clé. Le branchement a été vérifié avec Hermes, Claude Code et Codex.
+- **Votre assistant doit accepter un serveur MCP distant** (transport Streamable HTTP), ajouté par une adresse et une clé. Le branchement a été vérifié avec Hermes, Claude Code et Codex.
 
 ## Choisir le niveau
 
@@ -25,7 +29,7 @@ Le niveau dit ce que l'assistant a le droit de faire. Vous le choisissez en cré
 
 Choisissez **Écriture** seulement si vous voulez que l'assistant publie ou réponde à votre place. Le Commis ne lui demande pas de confirmation : c'est votre assistant qui vous demande votre accord, ou non, selon son réglage. Vérifiez ce réglage avant de lui donner la clé.
 
-La liste complète, outil par outil, est sur la page [Ce que l'assistant sait faire](/assistant/tools).
+La liste complète, outil par outil, est sur la page [Outils](/assistant/tools).
 
 ## Créer la clé
 
@@ -41,13 +45,45 @@ Pour un assistant, créez une **clé personnelle** : elle commence par `lcp_`. D
 
 <Steps>
   <Step title="Ajouter le serveur dans votre assistant">
-    Dans les réglages de votre assistant, ajoutez un serveur MCP. Selon l'assistant, on parle aussi de connecteur. Il vous demande trois informations :
+    Remplacez `lcp_…` par la clé personnelle que vous venez de copier, et `aubistrot` par le nom de votre choix : un nom court, en lettres et chiffres seuls.
 
-    - **un nom** : choisissez un nom court, en lettres et chiffres seuls, par exemple `aubistrot` ;
-    - **l'adresse du serveur** : `https://app.lecommis.fr/mcp` ;
-    - **la clé** : la clé personnelle que vous venez de copier, `lcp_…`.
+    <Tabs>
+      <Tab title="Hermes">
+        Dans `~/.hermes/config.yaml` :
 
-    Si votre assistant vous demande le type de clé, choisissez « Bearer ».
+        ```yaml
+        mcp_servers:
+          aubistrot:
+            url: "https://app.lecommis.fr/mcp"
+            headers:
+              Authorization: "Bearer lcp_…"
+        ```
+      </Tab>
+      <Tab title="Claude Code">
+        ```bash
+        claude mcp add --transport http aubistrot https://app.lecommis.fr/mcp \
+          --header "Authorization: Bearer lcp_…"
+        ```
+      </Tab>
+      <Tab title="Codex">
+        Dans `~/.codex/config.toml`, avec votre clé dans la variable d'environnement `LECOMMIS_API_KEY` :
+
+        ```toml
+        [mcp_servers.aubistrot]
+        url = "https://app.lecommis.fr/mcp"
+        bearer_token_env_var = "LECOMMIS_API_KEY"
+        ```
+      </Tab>
+      <Tab title="Autre client">
+        Dans les réglages de votre assistant, ajoutez un serveur MCP. Selon l'assistant, on parle aussi de connecteur. Il vous demande trois informations :
+
+        - **un nom** : par exemple `aubistrot` ;
+        - **l'adresse du serveur** : `https://app.lecommis.fr/mcp`, en transport Streamable HTTP ;
+        - **la clé** : votre clé personnelle, dans l'en-tête `Authorization: Bearer lcp_…`.
+
+        Si votre assistant vous demande le type de clé, choisissez « Bearer ».
+      </Tab>
+    </Tabs>
   </Step>
   <Step title="Vérifier">
     Posez une question à votre assistant, par exemple : « Quels avis n'ont pas encore de réponse ? ». Sur la page des clés, votre clé affiche alors « Utilisée il y a… » à la place de « Jamais utilisée ».
@@ -96,10 +132,10 @@ Si vous pensez que la clé a été vue par quelqu'un d'autre, révoquez-la tout 
 ## Aller plus loin
 
 <CardGroup cols={2}>
-  <Card title="Ce que fait votre assistant" icon="robot" href="/assistant/overview">
-    Ce qu'il apporte, et comment il agit avec vos droits.
+  <Card title="Serveur MCP" icon="robot" href="/assistant/overview">
+    Ce que votre assistant apporte, et comment il agit avec vos droits.
   </Card>
-  <Card title="Ce que l'assistant sait faire" icon="list-check" href="/assistant/tools">
+  <Card title="Outils" icon="list-check" href="/assistant/tools">
     Chaque outil, le niveau de clé et le droit qu'il demande.
   </Card>
 </CardGroup>

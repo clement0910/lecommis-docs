@@ -17,7 +17,7 @@ mint dev             # http://localhost:3000
 | `introduction.mdx`, `quickstart.mdx`, `changelog.mdx`, `roadmap.mdx` | Le groupe « Démarrer ». |
 | `guides/` | Un parcours de bout en bout par lecteur : tenir un site à jour, publier depuis un outil. |
 | `api/` | L'API par ressource. Les bases communes (clés, erreurs, quotas, langues), puis une page par ressource ; une ressource devient un sous-dossier dès qu'elle a deux pages (`menus/`, `posts/`, `webhooks/`). |
-| `assistant/` | Brancher un assistant IA (MCP), pour un gérant. |
+| `assistant/` | L'onglet « MCP » : le serveur MCP, brancher un client, la liste des outils. |
 | `snippets/` | Extraits inclus dans plusieurs pages (le parcours d'écran pour créer une clé). |
 | `examples/` | Scripts d'exemple, repris dans les guides. |
 | `api-reference/openapi.yaml` | **Copie synchronisée** depuis le repo de l'app (`openapi/v1/openapi.yaml`). Ne pas éditer à la main. |

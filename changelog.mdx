@@ -1,10 +1,10 @@
 ---
 title: "Changelog"
 icon: "clock-rotate-left"
-description: "Historique des évolutions de l'API, de ses webhooks et de l'assistant IA de Le Commis."
+description: "Historique des évolutions de l'API, de ses webhooks et du serveur MCP de Le Commis."
 ---
 
-<Update label="Novembre 2026" description="Publications par l'API, clés personnelles, assistant IA ; l'authentification et les erreurs changent">
+<Update label="Novembre 2026" description="Publications par l'API, clés personnelles, serveur MCP ; l'authentification et les erreurs changent">
 
 <Warning>
   Cette version change l'authentification, la forme des erreurs et les quotas de requêtes. Un site déjà branché sur l'API doit être mis à jour : voyez « Changements cassants » ci-dessous.
@@ -58,9 +58,9 @@ L'API n'est plus en lecture seule. Avec une clé personnelle, votre outil prépa
 
 Une clé personnelle (`lcp_…`) agit pour une personne de l'établissement, avec ses droits. Son niveau borne ce qu'elle peut faire : `read` pour lire, `draft` pour préparer des brouillons, `write` pour agir. La clé du site continue de lire la fiche, les horaires et les menus. Le détail est sur la page [Authentification](/api/authentication).
 
-## Assistant IA
+## Serveur MCP
 
-Un assistant IA se branche sur Le Commis avec une clé personnelle : il lit les données de l'établissement et, selon le niveau de la clé, prépare des brouillons ou agit. Voyez [Assistant IA : vue d'ensemble](/assistant/overview).
+Le Commis a un serveur MCP, à l'adresse `https://app.lecommis.fr/mcp`. Un assistant IA (Hermes, Claude Code, Codex ou tout autre client MCP) s'y branche avec une clé personnelle : il lit les données de l'établissement et, selon le niveau de la clé, prépare des brouillons ou agit. Voyez [Serveur MCP](/assistant/overview).
 
 ## Nouvelles adresses dans la référence
 

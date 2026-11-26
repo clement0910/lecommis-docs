@@ -1,11 +1,29 @@
 ---
-title: "Ce que fait votre assistant"
-description: "Ce que votre assistant IA lit et fait dans Le Commis une fois branché, selon le niveau de sa clé et vos droits."
+title: "Serveur MCP"
+description: "Branchez Hermes, Claude Code, Codex ou tout autre client MCP sur Le Commis : votre assistant IA lit les données de l'établissement et agit pour vous, selon le niveau de sa clé et vos droits."
 ---
 
-Vous pouvez brancher votre propre assistant IA sur Le Commis, par exemple Hermes, Claude Code ou Codex. Vous lui parlez en langage courant : il lit les données de votre établissement et, si vous le lui permettez, prépare ou fait des actions pour vous.
+Le Commis a un serveur MCP (Model Context Protocol), la norme qui permet à un assistant IA de se connecter à un service. Hermes, Claude Code, Codex ou tout autre client MCP s'y branche avec une adresse et une clé personnelle. Vous parlez ensuite à votre assistant en langage courant : il lit les données de votre établissement et, si vous le lui permettez, prépare ou fait des actions pour vous.
 
-Le branchement passe par le MCP (Model Context Protocol), la norme qui permet à un assistant IA de se connecter à un service. Votre assistant a besoin d'une clé personnelle et de l'adresse du serveur de Le Commis. Les étapes sont dans [Brancher votre assistant](/assistant/connect).
+```text Adresse du serveur
+https://app.lecommis.fr/mcp
+```
+
+- **Transport** : Streamable HTTP, sans session. Rien à installer.
+- **Clé** : une clé personnelle (`lcp_…`), dans l'en-tête `Authorization: Bearer`.
+- **Outils** : 20, dont 12 pour lire, 1 pour préparer des brouillons et 7 pour agir.
+- **Niveaux de clé** : Lecture, Brouillons, Écriture.
+- **Quota** : 60 requêtes par minute et par clé, comptées avec celles de l'API. Voir [Quotas de requêtes](/api/rate-limits).
+- **Clients vérifiés** : Hermes, Claude Code, Codex.
+
+<CardGroup cols={2}>
+  <Card title="Brancher un client" icon="plug" href="/assistant/connect">
+    La configuration à copier pour Hermes, Claude Code, Codex ou un autre client MCP.
+  </Card>
+  <Card title="Outils" icon="list-check" href="/assistant/tools">
+    Les 20 outils, le niveau de clé et le droit que chacun demande.
+  </Card>
+</CardGroup>
 
 ## Ce qu'il apporte
 
@@ -37,7 +55,7 @@ Il lit les demandes reçues par les formulaires de votre site, avec l'e-mail et 
 
 Il connaît vos comptes connectés, leur état, et suit leurs synchronisations avec Le Commis : il vous dit par exemple si un compte doit être reconnecté.
 
-Le détail, outil par outil, est sur la page [Ce que l'assistant sait faire](/assistant/tools).
+Le détail, outil par outil, est sur la page [Outils](/assistant/tools).
 
 ## Il agit avec vos droits
 
@@ -75,10 +93,10 @@ Le branchement ne consomme pas vos crédits IA : c'est le modèle de votre assis
 ## Aller plus loin
 
 <CardGroup cols={2}>
-  <Card title="Brancher votre assistant" icon="plug" href="/assistant/connect">
-    Créer une clé personnelle, choisir son niveau, la donner à votre assistant.
+  <Card title="Brancher un client" icon="plug" href="/assistant/connect">
+    Créer une clé personnelle, choisir son niveau, ajouter le serveur à votre assistant.
   </Card>
-  <Card title="Ce que l'assistant sait faire" icon="list-check" href="/assistant/tools">
+  <Card title="Outils" icon="list-check" href="/assistant/tools">
     Chaque outil, le niveau de clé et le droit qu'il demande.
   </Card>
 </CardGroup>
